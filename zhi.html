@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>支付宝到账语音生成器</title>
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+body{
+  min-height:100vh;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  padding:20px;
+}
+.card{
+  background:white;
+  border-radius:24px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  width:100%;
+  max-width:420px;
+  overflow:hidden;
+}
+/* 顶部蓝色区域 */
+.header{
+  background: linear-gradient(180deg, #1677ff 0%, #4096ff 100%);
+  padding:40px 30px 60px;
+  text-align:center;
+  color:white;
+  position:relative;
+}
+.logo{
+  font-size:20px;
+  font-weight:600;
+  margin-bottom:20px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+}
+.amount-display{
+  font-size:56px;
+  font-weight:700;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  line-height:1;
+}
+.amount-display small{
+  font-size:28px;
+  font-weight:400;
+  opacity:0.9;
+}
+.sub-text{
+  margin-top:12px;
+  opacity:0.9;
+  font-size:14px;
+}
+/* 中间白色区域 */
+.body{
+  padding:30px;
+  margin-top:-30px;
+  position:relative;
+  z-index:1;
+}
+.input-group{
+  margin-bottom:20px;
+}
+.input-group label{
+  display:block;
+  font-size:13px;
+  color:#666;
+  margin-bottom:8px;
+}
+.input-group input{
+  width:100%;
+  padding:14px 16px;
+  border:2px solid #e5e7eb;
+  border-radius:12px;
+  font-size:18px;
+  transition:border-color 0.2s;
+  outline:none;
+}
+.input-group input:focus{
+  border-color:#1677ff;
+}
+.presets{
+  display:flex;
+  gap:8px;
+  margin-bottom:24px;
+  flex-wrap:wrap;
+}
+.presets button{
+  flex:1;
+  padding:10px 8px;
+  border:none;
+  border-radius:10px;
+  background:#f3f4f6;
+  font-size:13px;
+  color:#374151;
+  cursor:pointer;
+  transition:all 0.2s;
+}
+.presets button:hover{
+  background:#e5e7eb;
+}
+.play-btn{
+  width:100%;
+  padding:16px;
+  background: linear-gradient(135deg, #1677ff, #4096ff);
+  color:white;
+  border:none;
+  border-radius:14px;
+  font-size:17px;
+  font-weight:600;
+  cursor:pointer;
+  transition:transform 0.1s, box-shadow 0.2s;
+  box-shadow: 0 4px 14px rgba(22, 119, 255, 0.4);
+}
+.play-btn:hover{
+  box-shadow: 0 6px 20px rgba(22, 119, 255, 0.5);
+}
+.play-btn:active{
+  transform:scale(0.98);
+}
+.play-btn:disabled{
+  opacity:0.6;
+  cursor:not-allowed;
+}
+.back-link{
+  display:block;
+  text-align:center;
+  margin-top:16px;
+  font-size:13px;
+  color:#9ca3af;
+  text-decoration:none;
+}
+.back-link:hover{
+  color:#6b7280;
+}
+.status{
+  text-align:center;
+  margin-top:16px;
+  font-size:13px;
+  color:#10b981;
+  min-height:18px;
+}
+/* 波动动画 */
+@keyframes wave {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+}
+.playing{
+  animation: wave 0.5s ease-in-out infinite;
+}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="header" id="header">
+    <div class="logo">
+      <span>💙</span>
+      <span>支付宝</span>
+    </div>
+    <div class="amount-display">
+      <small>¥</small><span id="displayAmount">0.00</span>
+    </div>
+    <div class="sub-text">到账成功</div>
+  </div>
+  
+  <div class="body">
+    <div class="input-group">
+      <label>输入金额</label>
+      <input type="number" id="amountInput" value="100" step="0.01" min="0" placeholder="请输入金额">
+    </div>
+
+    <div class="presets">
+      <button onclick="setAmount(0.01)">0.01</button>
+      <button onclick="setAmount(88.88)">88.88</button>
+      <button onclick="setAmount(1000)">1000</button>
+      <button onclick="setAmount(1000000)">100万</button>
+      <button onclick="setAmount(100000000)">1亿</button>
+    </div>
+
+    <button class="play-btn" id="playBtn">🔊 播放到账语音</button>
+    
+    <div class="status" id="status"></div>
+    
+    <a href="https://fengling.co" class="back-link">← 返回菜单</a>
+  </div>
+</div>
+
+<script>
+const AUDIO_BASE = 'https://saythemoney.github.io/build/assets/alipay/';
+
+const amountInput = document.getElementById('amountInput');
+const displayAmount = document.getElementById('displayAmount');
+const playBtn = document.getElementById('playBtn');
+const statusEl = document.getElementById('status');
+const header = document.getElementById('header');
+
+let audioContext = null;
+let isPlaying = false;
+
+// 初始化AudioContext
+function getAudioContext(){
+  if(!audioContext){
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  return audioContext;
+}
+
+// 加载音频文件
+async function loadAudio(url){
+  const ctx = getAudioContext();
+  const response = await fetch(url);
+  const arrayBuffer = await response.arrayBuffer();
+  return await ctx.decodeAudioData(arrayBuffer);
+}
+
+// 数字转中文音频片段列表
+function numberToAudioClips(num){
+  const clips = [];
+  const str = num.toString();
+  
+  // 整数部分和小数部分
+  const parts = str.split('.');
+  const integerPart = parts[0] || '0';
+  const decimalPart = parts[1] || '';
+  
+  // 处理整数部分
+  if(integerPart !== '0'){
+    clips.push(...parseInteger(integerPart));
+  } else {
+    clips.push('tts_0');
+  }
+  
+  // 处理小数部分（点在元前面！）
+  if(decimalPart){
+    clips.push('tts_dot');
+    for(let d of decimalPart){
+      clips.push(`tts_${d}`);
+    }
+  }
+  
+  // 最后才是"元"
+  clips.push('tts_yuan');
+  
+  return clips;
+}
+
+// 解析整数部分
+function parseInteger(str){
+  const clips = [];
+  
+  // 按4位分组：亿、万、个
+  const groups = [];
+  let s = str;
+  while(s.length > 4){
+    groups.unshift(s.slice(-4));
+    s = s.slice(0, -4);
+  }
+  groups.unshift(s);
+  
+  const groupUnits = ['', 'ten_thousand', 'ten_million']; // 个、万、亿
+  
+  for(let i = 0; i < groups.length; i++){
+    const group = groups[i];
+    const unit = groupUnits[groups.length - 1 - i];
+    
+    // 跳过全0的组
+    if(parseInt(group) === 0) continue;
+    
+    // 解析4位数
+    clips.push(...parseFourDigits(group));
+    
+    // 加上组单位
+    if(unit){
+      clips.push(`tts_${unit}`);
+    }
+  }
+  
+  return clips;
+}
+
+// 解析4位数
+function parseFourDigits(str){
+  const clips = [];
+  const len = str.length;
+  
+  for(let i = 0; i < len; i++){
+    const digit = parseInt(str[i]);
+    const pos = len - 1 - i; // 0=个, 1=十, 2=百, 3=千
+    
+    if(digit === 0){
+      // 连续0不读，但中间的0要读一个"零"
+      if(clips.length > 0 && !clips[clips.length - 1].includes('zero')){
+        // 检查下一位是不是也0
+        let hasNonZero = false;
+        for(let j = i + 1; j < len; j++){
+          if(parseInt(str[j]) !== 0){
+            hasNonZero = true;
+            break;
+          }
+        }
+        if(hasNonZero){
+          clips.push('tts_0'); // 读零
+        }
+      }
+    } else {
+      clips.push(`tts_${digit}`);
+      
+      if(pos === 3) clips.push('tts_thousand');
+      if(pos === 2) clips.push('tts_hundred');
+      if(pos === 1) clips.push('tts_ten');
+    }
+  }
+  
+  return clips;
+}
+
+// 播放拼接音频
+async function playVoice(){
+  if(isPlaying) return;
+  
+  const amount = parseFloat(amountInput.value);
+  if(isNaN(amount) || amount < 0){
+    statusEl.textContent = "请输入有效金额";
+    return;
+  }
+  
+  isPlaying = true;
+  playBtn.disabled = true;
+  playBtn.textContent = "🔊 播放中...";
+  header.classList.add('playing');
+  statusEl.textContent = "正在加载音频...";
+  
+  try{
+    const ctx = getAudioContext();
+    
+    // 生成音频片段列表
+    const clips = ['tts_success', ...numberToAudioClips(amount)];
+    
+    // 加载所有音频片段
+    statusEl.textContent = "正在合成语音...";
+    const audioBuffers = [];
+    let currentTime = ctx.currentTime;
+    
+    for(const clip of clips){
+      const url = AUDIO_BASE + clip + '.mp3';
+      const buffer = await loadAudio(url);
+      
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(ctx.destination);
+      source.start(currentTime);
+      
+      currentTime += buffer.duration;
+      audioBuffers.push(buffer);
+    }
+    
+    statusEl.textContent = "✅ 播放完毕";
+    
+    // 等待播放结束
+    const totalDuration = currentTime - ctx.currentTime;
+    setTimeout(() => {
+      isPlaying = false;
+      playBtn.disabled = false;
+      playBtn.textContent = "🔊 播放到账语音";
+      header.classList.remove('playing');
+    }, totalDuration * 1000);
+    
+  } catch(err){
+    console.error(err);
+    statusEl.textContent = "❌ 加载失败，请检查网络";
+    isPlaying = false;
+    playBtn.disabled = false;
+    playBtn.textContent = "🔊 播放到账语音";
+    header.classList.remove('playing');
+  }
+}
+
+// 设置金额
+function setAmount(val){
+  amountInput.value = val;
+  updateDisplay();
+}
+
+// 更新显示
+function updateDisplay(){
+  const val = parseFloat(amountInput.value) || 0;
+  displayAmount.textContent = val.toFixed(2);
+}
+
+amountInput.oninput = updateDisplay;
+playBtn.onclick = playVoice;
+
+// 初始化
+updateDisplay();
+</script>
+</body>
+</html>
+<!-- （注：内容由AI生成） -->

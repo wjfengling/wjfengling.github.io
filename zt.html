@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>神的状态</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☾</text></svg>">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  body {
+    min-height: 100vh;
+    background: radial-gradient(ellipse at center, #2c2c2e 0%, #1c1c1e 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 40px 20px;
+    color: #fff;
+  }
+
+  /* Hidden button top-right — nearly invisible */
+  .ghost-btn {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.04);
+    border: none;
+    cursor: pointer;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255,255,255,0.15);
+    font-size: 14px;
+  }
+
+  .ghost-btn:hover {
+    background: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.3);
+  }
+
+  .title {
+    font-size: 16px;
+    font-weight: 400;
+    color: #666;
+    letter-spacing: 8px;
+    margin-bottom: 60px;
+    text-transform: uppercase;
+  }
+
+  .switch-list {
+    display: flex;
+    flex-direction: column;
+    gap: 50px;
+  }
+
+  .switch-row {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Toggle track */
+  .toggle {
+    width: 76px;
+    height: 44px;
+    border-radius: 25px;
+    background: #48484a;
+    position: relative;
+    transition: background 0.3s ease;
+    flex-shrink: 0;
+  }
+
+  .toggle .thumb {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #fff;
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+  }
+
+  /* State 1: middle */
+  .switch-row.state-mid .toggle {
+    background: #6e6e73;
+  }
+  .switch-row.state-mid .toggle .thumb {
+    transform: translateX(16px);
+  }
+
+  /* State 2: on */
+  .switch-row.on .toggle {
+    background: #e8e8ea;
+  }
+  .switch-row.on .toggle .thumb {
+    transform: translateX(32px);
+  }
+
+  /* Label box */
+  .label-box {
+    background: #111;
+    border: 1px solid #2a2a2a;
+    padding: 14px 36px;
+    border-radius: 4px;
+    font-size: 22px;
+    font-weight: 600;
+    color: #fff;
+    letter-spacing: 4px;
+    min-width: 260px;
+    text-align: center;
+  }
+
+  /* Dim label in mid state */
+  .switch-row.state-mid .label-box {
+    color: #888;
+  }
+
+  /* Modal overlay */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+
+  .modal-overlay.show {
+    display: flex;
+  }
+
+  .modal {
+    background: #2c2c2e;
+    border-radius: 16px;
+    padding: 28px;
+    width: 320px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+
+  .modal h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    color: #fff;
+  }
+
+  .modal-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal-row .txt {
+    font-size: 14px;
+    color: #ccc;
+  }
+
+  /* Small toggle for modal */
+  .mini-toggle {
+    width: 50px;
+    height: 30px;
+    border-radius: 16px;
+    background: #48484a;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.3s ease;
+  }
+  .mini-toggle .mini-thumb {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #fff;
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    transition: transform 0.3s ease;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  }
+  .mini-toggle.on {
+    background: #34c759;
+  }
+  .mini-toggle.on .mini-thumb {
+    transform: translateX(20px);
+  }
+
+  .modal-close {
+    margin-top: 24px;
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    background: #3a3a3c;
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .modal-close:hover { background: #48484a; }
+
+  /* Select style */
+  .modal select {
+    background: #3a3a3c;
+    color: #fff;
+    border: 1px solid #48484a;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 13px;
+    cursor: pointer;
+    outline: none;
+  }
+  .modal select option { background: #2c2c2e; color: #fff; }
+
+  /* Low quality mode — same dark colors + pixel texture */
+  body.low-quality .title {
+    color: #666;
+  }
+  body.low-quality .toggle {
+    background: #48484a;
+  }
+  body.low-quality .toggle .thumb {
+    box-shadow: none;
+  }
+  body.low-quality .switch-row.on .toggle {
+    background: #e8e8ea;
+  }
+  body.low-quality .switch-row.state-mid .toggle {
+    background: #6e6e73;
+  }
+  body.low-quality .label-box {
+    background: #111;
+    border: none;
+    position: relative;
+    padding: 14px 48px;
+  }
+  /* White side bars on label box */
+  body.low-quality .label-box::before,
+  body.low-quality .label-box::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 20px;
+    background: #444;
+  }
+  body.low-quality .label-box::before { left: 0; }
+  body.low-quality .label-box::after { right: 0; }
+  body.low-quality .modal {
+    box-shadow: none;
+  }
+  body.low-quality .ghost-btn {
+    background: rgba(255,255,255,0.04);
+  }
+
+  /* Pixelation overlay */
+  .pixel-overlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+    display: none;
+    opacity: 0.15;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.3) 2px, rgba(0,0,0,0.3) 3px),
+      repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(0,0,0,0.3) 2px, rgba(0,0,0,0.3) 3px);
+  }
+  body.low-quality .pixel-overlay {
+    display: block;
+  }
+
+  /* Mobile adaptation */
+  @media (max-width: 500px) {
+    body { padding: 40px 16px; }
+    .switch-list { gap: 36px; }
+    .switch-row { gap: 16px; }
+    .toggle { width: 60px; height: 36px; border-radius: 20px; }
+    .toggle .thumb { width: 30px; height: 30px; }
+    .switch-row.on .toggle .thumb { transform: translateX(24px); }
+    .switch-row.state-mid .toggle .thumb { transform: translateX(12px); }
+    .label-box {
+      padding: 10px 18px;
+      font-size: 16px;
+      letter-spacing: 2px;
+      min-width: 0;
+      flex: 1;
+    }
+    .title { font-size: 13px; letter-spacing: 5px; margin-bottom: 40px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="pixel-overlay"></div>
+
+<button class="ghost-btn" onclick="openModal()" title=""></button>
+
+<div class="title">Status settings</div>
+
+<div class="switch-list">
+  <div class="switch-row" data-row>
+    <div class="toggle"><div class="thumb"></div></div>
+    <div class="label-box">良好的心理健康</div>
+  </div>
+
+  <div class="switch-row on" data-row>
+    <div class="toggle"><div class="thumb"></div></div>
+    <div class="label-box">健康的睡眠作息</div>
+  </div>
+
+  <div class="switch-row" data-row>
+    <div class="toggle"><div class="thumb"></div></div>
+    <div class="label-box">正常上学</div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>设置</h3>
+    <div class="modal-row" style="margin-bottom:16px;">
+      <span class="txt">半选择模式</span>
+      <div class="mini-toggle" id="halfModeToggle" onclick="toggleHalfMode()">
+        <div class="mini-thumb"></div>
+      </div>
+    </div>
+    <div class="modal-row" style="margin-bottom:16px;">
+      <span class="txt">全选</span>
+      <div class="mini-toggle" id="selectAllToggle" onclick="toggleSelectAll()">
+        <div class="mini-thumb"></div>
+      </div>
+    </div>
+    <div class="modal-row" style="margin-bottom:16px;">
+      <span class="txt">禁止选择</span>
+      <div class="mini-toggle" id="lockToggle" onclick="toggleLock()">
+        <div class="mini-thumb"></div>
+      </div>
+    </div>
+    <div class="modal-row">
+      <span class="txt">画质选择</span>
+      <select id="qualitySelect" onchange="changeQuality(this.value)">
+        <option value="high">高画质</option>
+        <option value="low">低画质</option>
+      </select>
+    </div>
+    <button class="modal-close" onclick="closeModal()">关闭</button>
+  </div>
+</div>
+
+<script>
+// 禁止右键菜单
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+// 禁止复制/剪切/拖拽/快捷键
+document.addEventListener('copy', e => e.preventDefault());
+document.addEventListener('cut', e => e.preventDefault());
+document.addEventListener('dragstart', e => e.preventDefault());
+document.addEventListener('selectstart', e => e.preventDefault());
+
+// 禁止 Ctrl/Cmd + C / S / P / U 等
+document.addEventListener('keydown', e => {
+  const key = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && ['c', 's', 'p', 'u', 'a', 'x'].includes(key)) {
+    e.preventDefault();
+  }
+});
+
+const MAX_ON = 2;
+let halfMode = false; // 三态模式
+let unlimited = false; // 全选模式：不限制数量
+let locked = false; // 锁定模式：点了会自动弹回
+
+document.querySelectorAll('[data-row]').forEach(row => {
+  row.addEventListener('click', () => handleClick(row));
+});
+
+function handleClick(row) {
+  if (locked) {
+    // 锁定模式：关着的点了会自动弹回，开着的点了就保持关闭
+    const wasOn = row.classList.contains('on');
+    const wasMid = row.classList.contains('state-mid');
+    row.classList.remove('on');
+    row.classList.remove('state-mid');
+    if (!wasOn) {
+      // 本来关着的：打开一下，520ms后弹回关闭
+      row.classList.add('on');
+      setTimeout(() => row.classList.remove('on'), 520);
+    }
+    // 本来开着的：直接关闭，不弹回
+    return;
+  }
+  if (halfMode) {
+    // 三态循环：off -> mid -> on -> off
+    if (row.classList.contains('on')) {
+      row.classList.remove('on');
+      row.classList.remove('state-mid');
+    } else if (row.classList.contains('state-mid')) {
+      row.classList.remove('state-mid');
+      // 切到 on 时检查限制（除非 unlimited）
+      if (!unlimited) {
+        const activeRows = document.querySelectorAll('.switch-row.on, .switch-row.state-mid');
+        if (activeRows.length >= MAX_ON) {
+          const others = Array.from(activeRows).filter(r => r !== row);
+          const toClose = others[Math.floor(Math.random() * others.length)];
+          toClose.classList.remove('on');
+          toClose.classList.remove('state-mid');
+        }
+      }
+      row.classList.add('on');
+    } else {
+      // 从 off 切到 mid，也要检查限制
+      if (!unlimited) {
+        const activeRows = document.querySelectorAll('.switch-row.on, .switch-row.state-mid');
+        if (activeRows.length >= MAX_ON) {
+          const others = Array.from(activeRows).filter(r => r !== row);
+          const toClose = others[Math.floor(Math.random() * others.length)];
+          toClose.classList.remove('on');
+          toClose.classList.remove('state-mid');
+        }
+      }
+      row.classList.add('state-mid');
+    }
+  } else {
+    // 两态
+    const wasOn = row.classList.contains('on');
+    if (!wasOn) {
+      if (!unlimited) {
+        const onRows = document.querySelectorAll('.switch-row.on');
+        if (onRows.length >= MAX_ON) {
+          const others = Array.from(onRows).filter(r => r !== row);
+          const toClose = others[Math.floor(Math.random() * others.length)];
+          toClose.classList.remove('on');
+        }
+      }
+      row.classList.add('on');
+    } else {
+      row.classList.remove('on');
+    }
+  }
+  syncSelectAll();
+}
+
+function syncSelectAll() {
+  // 全选开关反映的是 unlimited 状态，不随单个开关变化
+}
+
+function openModal() {
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+}
+
+function toggleHalfMode() {
+  halfMode = !halfMode;
+  document.getElementById('halfModeToggle').classList.toggle('on', halfMode);
+
+  // 切换模式时清理 mid 状态
+  if (!halfMode) {
+    document.querySelectorAll('.switch-row.state-mid').forEach(r => r.classList.remove('state-mid'));
+  }
+}
+
+function toggleSelectAll() {
+  unlimited = !unlimited;
+  document.getElementById('selectAllToggle').classList.toggle('on', unlimited);
+}
+
+function toggleLock() {
+  locked = !locked;
+  document.getElementById('lockToggle').classList.toggle('on', locked);
+  if (locked) {
+    // 打开锁定时自动关掉所有已开的
+    document.querySelectorAll('.switch-row.on').forEach(r => {
+      r.classList.remove('on');
+      r.classList.remove('state-mid');
+    });
+  }
+}
+
+function changeQuality(val) {
+  if (val === 'low') {
+    document.body.classList.add('low-quality');
+  } else {
+    document.body.classList.remove('low-quality');
+  }
+}
+
+// Click overlay to close
+document.getElementById('modalOverlay').addEventListener('click', (e) => {
+  if (e.target.id === 'modalOverlay') closeModal();
+});
+</script>
+
+</body>
+</html>
+<!-- （注：内容由AI生成） -->

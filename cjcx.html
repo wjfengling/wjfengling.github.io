@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>教务管理系统 - 成绩查询</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", -apple-system, sans-serif;
+    background: #e8eef5;
+    color: #333;
+    font-size: 14px;
+  }
+  .top-banner {
+    background: linear-gradient(180deg, #2c5aa0 0%, #1e4a8a 100%);
+    color: #fff; padding: 18px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 2px 4px rgba(0,0,0,.15);
+  }
+  .top-banner .logo { font-size: 20px; font-weight: bold; letter-spacing: 2px; }
+  .top-banner .logo small { font-size: 12px; font-weight: normal; opacity: .8; margin-left: 10px; }
+  .top-banner .user-info { font-size: 13px; opacity: .9; }
+  .top-banner .user-info a { color: #fff; margin-left: 12px; text-decoration: underline; cursor:pointer; }
+
+  .container { max-width: 960px; margin: 20px auto; padding: 0 16px; }
+
+  .view { display: none; }
+  .view.active { display: block; animation: fadeIn .25s ease; }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+  /* ===== 学段选择 ===== */
+  .stage-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+    max-width: 480px; margin: 40px auto;
+  }
+  .stage-card {
+    background: #fff; border: 2px solid #d0d7e2; border-radius: 6px;
+    padding: 28px 16px; text-align: center; cursor: pointer;
+    transition: all .2s;
+  }
+  .stage-card:active { transform: scale(.97); border-color: #2c5aa0; background: #f0f5fc; }
+  .stage-card .icon { font-size: 40px; margin-bottom: 10px; }
+  .stage-card .name { font-size: 17px; font-weight: 600; color: #1e4a8a; }
+  .stage-card .desc { font-size: 12px; color: #999; margin-top: 4px; }
+
+  /* ===== 登录 ===== */
+  .login-box {
+    background: #fff; width: 380px; margin: 40px auto;
+    padding: 30px; border-radius: 4px; box-shadow: 0 2px 12px rgba(0,0,0,.1);
+  }
+  .login-box h2 { font-size: 18px; color: #1e4a8a; margin-bottom: 6px; text-align: center; }
+  .login-box .sub { font-size: 13px; color: #999; text-align: center; margin-bottom: 20px; }
+  .login-box .row { margin-bottom: 14px; }
+  .login-box label { display: block; font-size: 13px; color: #666; margin-bottom: 4px; }
+  .login-box input {
+    width: 100%; padding: 9px 10px; border: 1px solid #ccc; border-radius: 3px;
+    font-size: 16px; outline: none;
+  }
+  .login-box input:focus { border-color: #2c5aa0; }
+  .login-box .captcha-row { display: flex; gap: 10px; }
+  .login-box .captcha-row input { flex: 1; }
+  .login-box .captcha-img {
+    width: 100px; height: 38px; background: #d8e4f3; border: 1px solid #ccc;
+    display: flex; align-items: center; justify-content: center;
+    font-family: "Comic Sans MS", cursive; font-size: 20px; color: #2c5aa0;
+    letter-spacing: 4px; font-style: italic;
+  }
+  .login-box button {
+    width: 100%; padding: 10px; background: #2c5aa0; color: #fff;
+    border: none; border-radius: 3px; font-size: 15px; cursor: pointer; margin-top: 6px;
+  }
+  .login-tip { font-size: 12px; color: #999; text-align: center; margin-top: 12px; }
+
+  /* ===== 成绩卡片 ===== */
+  .card {
+    background: #fff; border-radius: 4px; padding: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 16px;
+  }
+  .card h3 {
+    font-size: 16px; color: #1e4a8a; margin-bottom: 16px;
+    padding-bottom: 10px; border-bottom: 2px solid #2c5aa0;
+  }
+  .filter-bar {
+    display: flex; gap: 14px; align-items: center; margin-bottom: 16px; flex-wrap: wrap;
+    font-size: 13px; color: #555;
+  }
+  .filter-bar select, .filter-bar button {
+    padding: 6px 10px; border: 1px solid #ccc; border-radius: 3px; font-size: 13px;
+  }
+  .filter-bar button { background: #2c5aa0; color: #fff; border: none; cursor: pointer; }
+
+  table.grade { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.grade th, table.grade td {
+    border: 1px solid #d0d7e2; padding: 8px 10px; text-align: center;
+  }
+  table.grade th { background: #eaf0f8; color: #1e4a8a; font-weight: bold; }
+  table.grade tr:hover td { background: #f5f8fc; }
+  .score-fail { color: #d32f2f; font-weight: bold; }
+  .score-good { color: #2e7d32; font-weight: bold; }
+
+  .summary {
+    display: flex; gap: 30px; margin-top: 16px; padding-top: 14px;
+    border-top: 1px dashed #ccc; font-size: 13px; flex-wrap: wrap;
+  }
+  .summary b { color: #d32f2f; font-size: 16px; }
+  .warning-box {
+    margin-top: 16px; padding: 12px; background: #fdecea; border-left: 4px solid #d32f2f;
+    color: #b71c1c; font-size: 13px; line-height: 1.7; border-radius: 2px;
+  }
+
+  .modal-mask {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5);
+    z-index: 100; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-mask.show { display: flex; }
+  .modal-box {
+    background: #fff; border-radius: 6px; max-width: 420px; width: 100%;
+    padding: 28px; text-align: center;
+  }
+  .modal-box .icon { font-size: 48px; margin-bottom: 12px; }
+  .modal-box h3 { font-size: 18px; color: #d32f2f; margin-bottom: 10px; }
+  .modal-box p { font-size: 14px; color: #555; line-height: 1.7; margin-bottom: 18px; }
+  .modal-box button {
+    padding: 10px 28px; background: #2c5aa0; color: #fff; border: none;
+    border-radius: 3px; font-size: 14px; cursor: pointer;
+  }
+  #setup-courses > div {
+    padding: 10px;
+    background: #f8f9fc;
+    border-radius: 6px;
+    margin-bottom: 8px;
+  }
+
+  /* ===== 手机适配 ===== */
+  @media (max-width: 600px){
+    .top-banner { padding: 12px 14px; }
+    .top-banner .logo { font-size: 16px; }
+    .top-banner .logo small { display: block; margin-left: 0; margin-top: 2px; font-size: 10px; }
+    .stage-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 20px auto; }
+    .stage-card { padding: 18px 8px; }
+    .stage-card .icon { font-size: 30px; }
+    .stage-card .name { font-size: 15px; }
+    .card { padding: 14px; }
+    .card h3 { font-size: 15px; }
+    table.grade { font-size: 12px; }
+    table.grade th, table.grade td { padding: 6px 4px; }
+    .filter-bar { gap: 8px; font-size: 12px; }
+    /* 课程卡片样式统一 */
+    .setup-header { display: none !important; }
+    /* 设置页顶部两列变一列 */
+    #view-setup .card > div[style*="grid-template-columns:1fr 1fr"] {
+      grid-template-columns: 1fr !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-banner">
+  <div class="logo">教务管理系统<small>Education Administration System</small></div>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <button id="back-btn" onclick="goBack()" style="display:none;background:transparent;border:1px solid rgba(255,255,255,0.4);color:#fff;padding:4px 12px;border-radius:4px;cursor:pointer;font-size:13px;">← 返回</button>
+    <div class="user-info" id="top-user" style="display:none;">
+      <span id="top-label"></span> | <a onclick="logout()">退出</a>
+    </div>
+  </div>
+</div>
+<div id="progress-bar" style="height:3px;background:#e0e8f5;position:relative;overflow:hidden;">
+  <div id="progress-fill" style="height:100%;width:0;background:#4a90d9;transition:width 0.5s ease;"></div>
+</div>
+
+<div class="container">
+
+  <!-- 学段选择 -->
+  <div class="view active" id="view-stage">
+    <div style="text-align:center;margin:30px 0 0;color:#666;font-size:14px;">请选择你要查询的学段</div>
+    <div class="stage-grid">
+      <div class="stage-card" onclick="pickStage('小学','📚')">
+        <div class="icon">📚</div>
+        <div class="name">小学</div>
+        <div class="desc">1-6 年级成绩查询</div>
+      </div>
+      <div class="stage-card" onclick="pickStage('初中','✏️')">
+        <div class="icon">✏️</div>
+        <div class="name">初中</div>
+        <div class="desc">7-9 年级成绩查询</div>
+      </div>
+      <div class="stage-card" onclick="pickStage('高中','📖')">
+        <div class="icon">📖</div>
+        <div class="name">高中</div>
+        <div class="desc">高一至高三成绩查询</div>
+      </div>
+      <div class="stage-card" onclick="pickStage('大学','🎓')">
+        <div class="icon">🎓</div>
+        <div class="name">大学</div>
+        <div class="desc">本科成绩查询</div>
+      </div>
+    </div>
+    <div style="text-align:center;margin:30px 20px;color:#999;font-size:12px;line-height:1.6;">
+      本网站为模拟成绩查询页面，仅供娱乐恶搞使用。<br>
+      所有数据均在本地浏览器生成，不会上传或存储任何你输入的信息。
+    </div>
+    <div style="text-align:center;margin-top:16px;">
+      <a href="https://fengling.co" style="color:#2c5aa0;font-size:13px;text-decoration:none;">返回主站 fengling.co</a>
+    </div>
+  </div>
+
+  <!-- 自定义设置 -->
+  <div class="view" id="view-setup">
+    <div class="card" style="max-width:700px;margin:20px auto;">
+      <h3>成绩查询设置</h3>
+      <div style="font-size:13px;color:#999;margin-bottom:16px;" id="setup-stage">当前学段：</div>
+
+      <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-bottom:16px;">
+        <div>
+          <label style="font-size:13px;color:#666;">学校名称</label>
+          <input type="text" id="setup-school" placeholder="输入学校名" value="雷霆市第一中学" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:3px;font-size:16px;margin-top:4px;">
+        </div>
+        <div>
+          <label style="font-size:13px;color:#666;">年级</label>
+          <select id="setup-grade" onchange="document.getElementById('setup-title').value = this.value + ' 期中成绩'" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:3px;font-size:16px;margin-top:4px;"></select>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+        <div>
+          <label style="font-size:13px;color:#666;">学生姓名</label>
+          <input type="text" id="setup-name" value="admin" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:3px;font-size:16px;margin-top:4px;">
+        </div>
+        <div>
+          <label style="font-size:13px;color:#666;">学号</label>
+          <input type="text" id="setup-sid" value="20260001" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:3px;font-size:16px;margin-top:4px;">
+        </div>
+        <div>
+          <label style="font-size:13px;color:#666;">学年学期</label>
+          <input type="text" id="setup-term" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:3px;font-size:16px;margin-top:4px;">
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px;font-size:12px;color:#999;padding:0 4px 6px;" class="setup-header">
+        <div>课程名称</div><div>学分</div><div>教师</div><div>成绩</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin:10px 0;">
+        <span style="font-size:13px;color:#666;">成绩格式：</span>
+        <button onclick="setScoreMode('number')" id="btn-mode-number" style="padding:4px 12px;border:1px solid #2c5aa0;background:#2c5aa0;color:#fff;border-radius:3px;font-size:13px;cursor:pointer;">0</button>
+        <button onclick="setScoreMode('fraction')" id="btn-mode-fraction" style="padding:4px 12px;border:1px solid #ccc;background:#fff;color:#666;border-radius:3px;font-size:13px;cursor:pointer;">0/100</button>
+      </div>
+      <div id="setup-courses"></div>
+
+      <button onclick="openAddModal()" style="margin:10px 0;padding:8px 16px;background:#f0f5fc;border:1px solid #2c5aa0;color:#2c5aa0;border-radius:3px;font-size:13px;cursor:pointer;">+ 添加一门课</button>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;">
+        <div>
+          <label style="font-size:13px;color:#666;">班级排名（如 45/45）</label>
+          <input type="text" id="setup-rank" value="45 / 45" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:3px;font-size:16px;margin-top:4px;">
+        </div>
+        <div>
+          <label style="font-size:13px;color:#666;">成绩标题</label>
+          <div style="display:flex;gap:6px;margin-top:4px;">
+            <input type="text" id="setup-title" value="一年级 期中成绩" style="flex:1;padding:8px;border:1px solid #ccc;border-radius:3px;font-size:16px;">
+            <button onclick="toggleExamType()" style="width:44px;border:1px solid #2c5aa0;background:#f0f5fc;color:#2c5aa0;border-radius:3px;font-size:16px;cursor:pointer;flex-shrink:0;">⇄</button>
+          </div>
+        </div>
+      </div>
+
+      <button onclick="goLogin()" style="width:100%;padding:12px;background:#2c5aa0;color:#fff;border:none;border-radius:4px;font-size:16px;cursor:pointer;margin-top:20px;">下一步：登录</button>
+    </div>
+  </div>
+
+  <!-- 添加课程弹窗 -->
+  <div class="modal-mask" id="add-modal">
+    <div class="modal-box" style="max-width:380px;text-align:left;">
+      <h3 style="text-align:center;margin-bottom:16px;">添加课程</h3>
+      <div style="margin-bottom:12px;">
+        <label style="font-size:13px;color:#666;">科目</label>
+        <div style="display:flex;gap:6px;margin-top:4px;">
+          <input type="text" id="new-name" placeholder="课程名" style="flex:1;padding:8px;border:1px solid #ccc;border-radius:3px;font-size:16px;">
+          <button onclick="randomName()" style="width:44px;height:38px;border:1px solid #2c5aa0;background:#f0f5fc;color:#2c5aa0;border-radius:3px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;">⇄</button>
+        </div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <label style="font-size:13px;color:#666;">教师</label>
+        <div style="display:flex;gap:6px;margin-top:4px;">
+          <input type="text" id="new-teacher" placeholder="老师名" style="flex:1;padding:8px;border:1px solid #ccc;border-radius:3px;font-size:16px;">
+          <button onclick="randomTeacher()" style="width:44px;height:38px;border:1px solid #2c5aa0;background:#f0f5fc;color:#2c5aa0;border-radius:3px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;">⇄</button>
+        </div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <label style="font-size:13px;color:#666;">学分</label>
+        <div style="display:flex;gap:6px;margin-top:4px;">
+          <input type="number" step="0.5" id="new-credit" value="2.0" style="flex:1;padding:8px;border:1px solid #ccc;border-radius:3px;font-size:16px;">
+          <button onclick="randomCredit()" style="width:44px;height:38px;border:1px solid #2c5aa0;background:#f0f5fc;color:#2c5aa0;border-radius:3px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;">⇄</button>
+        </div>
+      </div>
+      <div style="margin-bottom:16px;">
+        <label style="font-size:13px;color:#666;">成绩 / 满分</label>
+        <div style="display:flex;gap:6px;margin-top:4px;align-items:center;">
+          <input type="number" id="new-score" value="0" style="width:70px;padding:8px;border:1px solid #ccc;border-radius:3px;font-size:16px;color:#d32f2f;font-weight:bold;">
+          <span style="color:#999;">/</span>
+          <input type="number" id="new-max" value="100" style="width:60px;padding:8px;border:1px solid #ccc;border-radius:3px;font-size:16px;">
+          <button onclick="randomScore()" style="width:44px;height:38px;flex-shrink:0;border:1px solid #2c5aa0;background:#f0f5fc;color:#2c5aa0;border-radius:3px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;">⇄</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button onclick="closeAddModal()" style="flex:1;padding:10px;background:#f0f0f0;color:#666;border:none;border-radius:4px;cursor:pointer;">取消</button>
+        <button onclick="confirmAdd()" style="flex:1;padding:10px;background:#2c5aa0;color:#fff;border:none;border-radius:4px;cursor:pointer;">添加</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 单门课随机弹窗 -->
+  <div class="modal-mask" id="random-modal">
+    <div class="modal-box" style="max-width:300px;text-align:left;">
+      <h3 style="text-align:center;margin-bottom:16px;">随机设置</h3>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button onclick="randomOne('score')" style="flex:1;padding:10px;background:#f0f5fc;border:1px solid #2c5aa0;color:#2c5aa0;border-radius:4px;cursor:pointer;font-size:14px;">随机分数</button>
+          <span id="result-score" style="font-size:14px;color:#332;font-weight:bold;min-width:60px;text-align:right;"></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button onclick="randomOne('teacher')" style="flex:1;padding:10px;background:#f0f5fc;border:1px solid #2c5aa0;color:#2c5aa0;border-radius:4px;cursor:pointer;font-size:14px;">随机老师</button>
+          <span id="result-teacher" style="font-size:14px;color:#333;font-weight:bold;min-width:60px;text-align:right;"></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button onclick="randomOne('credit')" style="flex:1;padding:10px;background:#f0f5fc;border:1px solid #2c5aa0;color:#2c5aa0;border-radius:4px;cursor:pointer;font-size:14px;">随机学分</button>
+          <span id="result-credit" style="font-size:14px;color:#333;font-weight:bold;min-width:60px;text-align:right;"></span>
+        </div>
+        <button onclick="randomAll()" style="padding:10px;background:#2c5aa0;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:14px;">全部随机</button>
+        <button onclick="closeRandomModal()" style="padding:10px;background:#f0f0f0;color:#666;border:none;border-radius:4px;cursor:pointer;font-size:14px;">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 登录 -->
+  <div class="view" id="view-login">
+    <div class="login-box">
+      <h2>用户登录</h2>
+      <div class="sub" id="login-sub">请登录</div>
+      <div class="row">
+        <label>学号 / 考号</label>
+        <input type="text" id="input-sid" placeholder="请输入学号" value="20260001">
+      </div>
+      <div class="row">
+        <label>姓名</label>
+        <input type="text" id="input-name" placeholder="请输入姓名" value="admin">
+      </div>
+      <div class="row">
+        <label>验证码</label>
+        <div style="width:100%;overflow:hidden;">
+          <input type="text" id="input-captcha" placeholder="不区分大小写" style="width:60%;float:left;height:38px;box-sizing:border-box;">
+          <div id="captcha-img" onclick="refreshCaptcha()" style="width:100px;height:38px;background:#d8e4f3;border:1px solid #ccc;float:right;text-align:center;line-height:38px;font-size:20px;color:#2c5aa0;font-style:italic;letter-spacing:3px;cursor:pointer;"></div>
+        </div>
+      </div>
+      <button onclick="doLogin()">登 录</button>
+      <div class="login-tip">建议使用 Chrome / Edge 浏览器访问</div>
+    </div>
+  </div>
+
+  <!-- 成绩 -->
+  <div class="view" id="view-grade">
+    <div class="card">
+      <h3 id="grade-title">本学期成绩</h3>
+      <div class="filter-bar">
+        <span>学年学期：</span>
+        <select id="grade-term"><option>2026-2027 学年第一学期</option></select>
+        <button onclick="alert('演示环境')">查询</button>
+      </div>
+      <table class="grade">
+        <thead>
+          <tr>
+            <th>序号</th><th>课程名称</th><th>学分</th><th>教师</th><th>成绩</th>
+          </tr>
+        </thead>
+        <tbody id="grade-body"></tbody>
+      </table>
+      <div class="summary" id="summary-box"></div>
+      <div class="warning-box" id="warning-box"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 警告弹窗 -->
+<div class="modal-mask" id="warn-modal">
+  <div class="modal-box">
+    <div class="icon" id="warn-icon">⚠️</div>
+    <h3 id="warn-title">学业警告</h3>
+    <p id="warn-text"></p>
+    <button onclick="closeModal()">我知道了</button>
+  </div>
+</div>
+
+<script>
+  let currentStage = '';
+  let customCourses = [];
+  let scoreMode = 'number'; // number | fraction
+
+  const DEFAULT_COURSES = {
+    '小学': ['语文|3.0|王老师|100','数学|3.0|李老师|100','英语|2.0|张老师|100'],
+    '初中': ['语文|4.0|王老师|120','数学|4.0|李老师|120','英语|4.0|张老师|120','物理|3.0|陈老师|100','化学|3.0|刘老师|100','生物|2.0|周老师|100','历史|2.0|吴老师|100','地理|2.0|郑老师|100','政治|2.0|班主任|100','体育|1.0|赵教练|60'],
+    '高中': ['语文|5.0|王老师|150','数学|5.0|李老师|150','英语|5.0|张老师|150','物理|4.0|陈老师|100','化学|4.0|刘老师|100','生物|3.0|周老师|100','政治|3.0|郑老师|100','历史|3.0|吴老师|100','地理|3.0|孙老师|100','体育|1.0|赵教练|100','信息技术|2.0|钱老师|100','音乐|1.0|刘老师|100','美术|1.0|周老师|100'],
+    '大学': ['高等数学（上）|4.0|王教授|100','大学英语（一）|3.0|李老师|100','思想道德与法治|3.0|张主任|100','体育（一）|1.0|赵教练|100','计算机基础|2.5|陈老师|100','大学语文|2.0|周教授|100']
+  };
+
+  function pickStage(stage, icon){
+    currentStage = stage;
+    document.getElementById('setup-stage').textContent = '当前学段：' + stage;
+    // 年级选项
+    const gradeSel = document.getElementById('setup-grade');
+    let opts = [];
+    if(stage === '小学') opts = ['一年级','二年级','三年级','四年级','五年级','六年级'];
+    else if(stage === '初中') opts = ['初一','初二','初三'];
+    else if(stage === '高中') opts = ['高一','高二','高三'];
+    else opts = ['大一','大二','大三','大四'];
+    gradeSel.innerHTML = opts.map(o=>`<option>${o}</option>`).join('');
+    document.getElementById('setup-title').value = opts[0] + ' 期中成绩';
+    // 学校名根据学段自动设置
+    const schoolMap = { '小学':'雷霆市第一小学', '初中':'雷霆市第一初级中学', '高中':'雷霆市第一高级中学', '大学':'雷霆学院' };
+    document.getElementById('setup-school').value = schoolMap[stage] || '雷霆市第一中学';
+    // 加载默认课程
+    const rows = DEFAULT_COURSES[stage] || [];
+    customCourses = rows.map(r=>{
+      const [name, credit, teacher, maxScore] = r.split('|');
+      const randomTeacher = RANDOM_SURNAMES[Math.floor(Math.random()*RANDOM_SURNAMES.length)] + '老师';
+      const randomCredit = (Math.floor(Math.random()*8)/2 + 0.5).toFixed(1);
+      return { name, credit: randomCredit, teacher: randomTeacher, score: 0, maxScore: maxScore ? parseFloat(maxScore) : 100 };
+    });
+    renderCourseEditor();
+    switchView('view-setup');
+  }
+
+  function renderCourseEditor(){
+    const box = document.getElementById('setup-courses');
+    box.innerHTML = customCourses.map((c,i)=>`
+      <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px;background:#f8f9fc;border-radius:6px;margin-bottom:8px;">
+        <div style="display:grid;grid-template-columns:auto auto;gap:6px 16px;justify-content:start;">
+          <label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#999;">科目
+            <input value="${c.name}" data-i="${i}" data-f="name" style="width:80px;padding:6px;border:1px solid #ddd;border-radius:3px;font-size:14px;min-width:0;">
+          </label>
+          <label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#999;">成绩
+            <input value="${c.score}" data-i="${i}" data-f="score" style="width:80px;padding:6px;border:1px solid #ddd;border-radius:3px;font-size:14px;color:#d32f2f;font-weight:bold;min-width:0;">
+          </label>
+          <label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#999;">学分
+            <input value="${c.credit}" data-i="${i}" data-f="credit" style="width:80px;padding:6px;border:1px solid #ddd;border-radius:3px;font-size:14px;min-width:0;">
+          </label>
+          <label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#999;">教师
+            <input value="${c.teacher}" data-i="${i}" data-f="teacher" style="width:80px;padding:6px;border:1px solid #ddd;border-radius:3px;font-size:14px;min-width:0;">
+          </label>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <button onclick="openRandomModal(${i})" style="padding:4px 10px;border:1px solid #2c5aa0;background:#fff;color:#2c5aa0;border-radius:4px;font-size:12px;cursor:pointer;white-space:nowrap;">⇄ 随机</button>
+          <button onclick="removeCourseRow(${i})" style="padding:4px 10px;border:1px solid #d32f2f;background:#fff;color:#d32f2f;border-radius:4px;font-size:12px;cursor:pointer;white-space:nowrap;">🗑 删除</button>
+        </div>
+      </div>
+    `).join('');
+    // 绑定输入
+    var inps = box.querySelectorAll('input');
+    for(var j=0; j<inps.length; j++){
+      (function(inp){
+        inp.oninput = function(){
+          var i = parseInt(inp.dataset.i);
+          var f = inp.dataset.f;
+          customCourses[i][f] = (f==='credit') ? parseFloat(inp.value)||0 : inp.value;
+        };
+      })(inps[j]);
+    }
+  }
+
+  function addCourseRow(){
+    customCourses.push({ name: '新课程', credit: 2.0, teacher: '老师', score: 0 });
+    renderCourseEditor();
+  }
+
+  function removeCourseRow(i){
+    customCourses.splice(i, 1);
+    renderCourseEditor();
+  }
+
+  function editMaxScore(i){
+    const v = prompt('输入这门课满分', customCourses[i].maxScore || 100);
+    if(v !== null && !isNaN(parseFloat(v))){
+      customCourses[i].maxScore = parseFloat(v);
+      renderCourseEditor();
+    }
+  }
+
+  function showMaxScore(i){
+    const c = customCourses[i];
+    c.score = '0/' + (c.maxScore || 100);
+    renderCourseEditor();
+  }
+
+  function setScoreMode(mode){
+    scoreMode = mode;
+    document.getElementById('btn-mode-number').style.background = mode === 'number' ? '#2c5aa0' : '#fff';
+    document.getElementById('btn-mode-number').style.color = mode === 'number' ? '#fff' : '#666';
+    document.getElementById('btn-mode-number').style.borderColor = mode === 'number' ? '#2c5aa0' : '#ccc';
+    document.getElementById('btn-mode-fraction').style.background = mode === 'fraction' ? '#2c5aa0' : '#fff';
+    document.getElementById('btn-mode-fraction').style.color = mode === 'fraction' ? '#fff' : '#666';
+    document.getElementById('btn-mode-fraction').style.borderColor = mode === 'fraction' ? '#2c5aa0' : '#ccc';
+    // 把所有成绩转换成纯数字或分数格式
+    for(var k=0; k<customCourses.length; k++){
+      var c = customCourses[k];
+      var num, max;
+      if(typeof c.score === 'string' && c.score.indexOf('/') >= 0){
+        var parts = c.score.split('/');
+        num = parseFloat(parts[0]) || 0;
+        max = parseFloat(parts[1]) || c.maxScore || 100;
+        c.maxScore = max;
+      } else {
+        num = typeof c.score === 'number' ? c.score : (parseFloat(c.score) || 0);
+        max = c.maxScore || 100;
+      }
+      c.score = mode === 'fraction' ? (num + '/' + max) : num;
+    }
+    renderCourseEditor();
+  }
+
+  let randomTarget = 0;
+  function openRandomModal(i){
+    randomTarget = i;
+    document.getElementById('result-score').textContent = '';
+    document.getElementById('result-teacher').textContent = '';
+    document.getElementById('result-credit').textContent = '';
+    document.getElementById('random-modal').classList.add('show');
+  }
+  function closeRandomModal(){ document.getElementById('random-modal').classList.remove('show'); }
+  function randomOne(field){
+    const c = customCourses[randomTarget];
+    if(field === 'score'){
+      let max = c.maxScore || 100;
+      if(typeof c.score === 'string' && c.score.includes('/')){
+        const parts = c.score.split('/');
+        max = parseFloat(parts[1]) || max;
+      }
+      const num = Math.floor(Math.random() * (max + 1));
+      c.score = scoreMode === 'fraction' ? num + '/' + max : num;
+      document.getElementById('result-score').textContent = c.score;
+    } else if(field === 'teacher'){
+      c.teacher = RANDOM_SURNAMES[Math.floor(Math.random()*RANDOM_SURNAMES.length)] + '老师';
+      document.getElementById('result-teacher').textContent = c.teacher;
+    } else if(field === 'credit'){
+      c.credit = (Math.floor(Math.random()*8)/2 + 0.5).toFixed(1);
+      document.getElementById('result-credit').textContent = c.credit;
+    }
+    renderCourseEditor();
+  }
+  function randomAll(){
+    randomOne('score'); randomOne('teacher'); randomOne('credit');
+  }
+
+  function toggleExamType(){
+    const el = document.getElementById('setup-title');
+    if(el.value.includes('期中')) el.value = el.value.replace('期中','期末');
+    else el.value = el.value.replace('期末','期中');
+  }
+
+  const RANDOM_NAMES = ['音乐','美术','书法','手工','科学','信息技术','劳动','心理健康','班会','阅读','口语','综合实践','环境教育','安全教育'];
+  const RANDOM_SURNAMES = ['王','李','张','刘','陈','杨','赵','黄','周','吴','徐','孙','马','朱','胡'];
+  function openAddModal(){
+    document.getElementById('new-name').value = '';
+    document.getElementById('new-teacher').value = '';
+    document.getElementById('new-credit').value = '2.0';
+    document.getElementById('new-score').value = '0';
+    document.getElementById('new-max').value = '100';
+    document.getElementById('add-modal').classList.add('show');
+  }
+  function closeAddModal(){ document.getElementById('add-modal').classList.remove('show'); }
+  function randomName(){ document.getElementById('new-name').value = RANDOM_NAMES[Math.floor(Math.random()*RANDOM_NAMES.length)]; }
+  function randomTeacher(){ document.getElementById('new-teacher').value = RANDOM_SURNAMES[Math.floor(Math.random()*RANDOM_SURNAMES.length)] + '老师'; }
+  function randomCredit(){ document.getElementById('new-credit').value = (Math.floor(Math.random()*8)/2 + 0.5).toFixed(1); }
+  function randomScore(){ document.getElementById('new-score').value = Math.floor(Math.random()*101); }
+  function confirmAdd(){
+    const name = document.getElementById('new-name').value.trim() || '新课程';
+    const teacher = document.getElementById('new-teacher').value.trim() || '老师';
+    const credit = parseFloat(document.getElementById('new-credit').value) || 2.0;
+    const score = parseInt(document.getElementById('new-score').value) || 0;
+    const maxScore = parseFloat(document.getElementById('new-max').value) || 100;
+    customCourses.push({ name, teacher, credit, score, maxScore });
+    renderCourseEditor();
+    closeAddModal();
+  }
+
+  let currentCaptcha = '';
+  function autoTerm(){
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth() + 1;
+    const d = now.getDate();
+    let term;
+    if(m >= 9 && m <= 12) term = y + '-' + (y+1) + ' 学年第一学期';
+    else if(m >= 2 && m <= 7) term = (y-1) + '-' + y + ' 学年第二学期';
+    else term = y + '-' + (y+1) + ' 学年第一学期';
+    document.getElementById('setup-term').value = term;
+    // 学号按今天日期：YYYYMMDD
+    const mm = String(m).padStart(2,'0');
+    const dd = String(d).padStart(2,'0');
+    document.getElementById('setup-sid').value = '' + y + mm + dd;
+  }
+  autoTerm();
+  function refreshCaptcha(){
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+    currentCaptcha = '';
+    for(let i=0;i<4;i++) currentCaptcha += chars[Math.floor(Math.random()*chars.length)];
+    document.getElementById('captcha-img').textContent = currentCaptcha;
+    document.getElementById('input-captcha').value = currentCaptcha;
+  }
+  function goLogin(){
+    document.getElementById('input-sid').value = document.getElementById('setup-sid').value;
+    document.getElementById('input-name').value = document.getElementById('setup-name').value;
+    refreshCaptcha();
+    switchView('view-login');
+  }
+
+  const DATA = {
+    '小学': {
+      title: '小学三年级 · 上学期成绩',
+      grades: [
+        { name: '语文', credit: 3.0, teacher: '王老师', score: 58, note: '作文写成了流水账' },
+        { name: '数学', credit: 3.0, teacher: '李老师', score: 0, note: '忘带试卷，回家拿了两小时' },
+        { name: '英语', credit: 2.0, teacher: '张老师', score: 47, note: '把 apple 拼成了 aple' },
+        { name: '思想品德', credit: 1.0, teacher: '班主任', score: 35, note: '上课跟同桌讲校长八卦' },
+        { name: '科学', credit: 1.5, teacher: '陈老师', score: 62, note: '青蛙标本被你带回家养了三天' },
+        { name: '音乐', credit: 1.0, teacher: '刘老师', score: 0, note: '唱歌把全班带跑调' },
+        { name: '体育', credit: 1.0, teacher: '赵老师', score: 23, note: '50米跑用时 18 秒' },
+        { name: '美术', credit: 1.0, teacher: '周老师', score: 91, note: '画的老师画像很传神' },
+      ],
+      avg: 34.3, rank: '45 / 45',
+      warn: '本学期共有 6 门课程不及格，请家长本周内来学校面谈。'
+    },
+    '初中': {
+      title: '初二 · 上学期成绩',
+      grades: [
+        { name: '语文', credit: 4.0, teacher: '王老师', score: 55, note: '阅读理解答成了作文' },
+        { name: '数学', credit: 4.0, teacher: '李老师', score: 32, note: '最后一道大题抄错题目' },
+        { name: '英语', credit: 4.0, teacher: '张老师', score: 0, note: '旷考' },
+        { name: '物理', credit: 3.0, teacher: '陈老师', score: 48, note: '把电路图画成了心电图' },
+        { name: '化学', credit: 3.0, teacher: '刘老师', score: 59, note: '实验把试管炸了' },
+        { name: '生物', credit: 2.0, teacher: '周老师', score: 41, note: '解剖题画成了外卖菜单' },
+        { name: '历史', credit: 2.0, teacher: '吴老师', score: 28, note: '把鸦片战争写成了抗日' },
+        { name: '地理', credit: 2.0, teacher: '郑老师', score: 0, note: '考试当天方向感迷路没来' },
+        { name: '政治', credit: 2.0, teacher: '班主任', score: 38, note: '课上发表反动言论' },
+        { name: '体育', credit: 1.0, teacher: '赵教练', score: 18, note: '800米跑用时 12 分钟' },
+      ],
+      avg: 31.9, rank: '312 / 312',
+      warn: '本学期共有 9 门课程不及格，建议留级重念初二。'
+    },
+    '高中': {
+      title: '高二（3）班 · 上学期成绩',
+      grades: [
+        { name: '语文', credit: 5.0, teacher: '王老师', score: 59, note: '作文跑题，写成了网络小说' },
+        { name: '数学', credit: 5.0, teacher: '李老师', score: 27, note: '选择题全靠蒙，结果全错' },
+        { name: '英语', credit: 5.0, teacher: '张老师', score: 43, note: '听力睡着了，后面全空' },
+        { name: '物理', credit: 4.0, teacher: '陈老师', score: 0, note: '上课玩手机被没收，卷子没交' },
+        { name: '化学', credit: 4.0, teacher: '刘老师', score: 35, note: '配平系数全靠编' },
+        { name: '生物', credit: 3.0, teacher: '周老师', score: 48, note: '遗传图画成了家谱关系图' },
+        { name: '体育', credit: 1.0, teacher: '赵教练', score: 12, note: '体测肺活量吹爆了仪器' },
+      ],
+      avg: 32.0, rank: '58 / 58',
+      warn: '本学期成绩距本科线差距较大，建议考虑职业院校方向。'
+    },
+    '大学': {
+      title: '大一 · 上学期成绩',
+      grades: [
+        { name: '高等数学（上）', credit: 4.0, teacher: '王教授', score: 59, note: '差1分及格，老师表示爱莫能助' },
+        { name: '大学英语（一）', credit: 3.0, teacher: '李老师', score: 0, note: '旷考' },
+        { name: '思想道德与法治', credit: 3.0, teacher: '张主任', score: 38, note: '上课讲校长坏话被扣分' },
+        { name: '体育（一）', credit: 1.0, teacher: '赵教练', score: 23, note: '800米跑用时18分钟' },
+        { name: '计算机基础', credit: 2.5, teacher: '陈老师', score: 41, note: '把老师电脑壁纸换成蟑螂照片' },
+        { name: '大学语文', credit: 2.0, teacher: '周教授', score: 55, note: '作文题目《我的校长》写成了《我的蟑螂》' },
+      ],
+      avg: 36.0, rank: '412 / 412',
+      warn: '本学期 5 门课程不及格，平均学分绩点低于 1.0，请到教务处办理退学手续。'
+    }
+  };
+
+  function switchView(id){
+    var views = document.querySelectorAll('.view');
+    for(var i=0; i<views.length; i++) {
+      views[i].className = views[i].className.replace(' active', '');
+    }
+    var target = document.getElementById(id);
+    if(!target){
+      console.error('switchView: 找不到视图元素 #' + id);
+      return;
+    }
+    target.className += ' active';
+    window.scrollTo(0,0);
+    // 返回按钮显示逻辑
+    var backBtn = document.getElementById('back-btn');
+    if(id === 'view-setup' || id === 'view-login') backBtn.style.display = 'inline-block';
+    else backBtn.style.display = 'none';
+    // 进度条动画
+    var fill = document.getElementById('progress-fill');
+    if(window._progressTimer) clearTimeout(window._progressTimer);
+    fill.style.transition = 'none';
+    fill.style.width = '0';
+    fill.style.opacity = '1';
+    setTimeout(function(){
+      fill.style.transition = 'width 0.6s ease';
+      fill.style.width = '100%';
+      window._progressTimer = setTimeout(function(){
+        fill.style.transition = 'opacity 0.4s';
+        fill.style.opacity = '0';
+      }, 600);
+    }, 10);
+  }
+
+  function goBack(){
+    const active = document.querySelector('.view.active');
+    if(!active) return;
+    if(active.id === 'view-login') switchView('view-setup');
+    else if(active.id === 'view-setup') switchView('view-stage');
+  }
+
+  function adjustScore(g, i, total){
+    if(setupMode === 'normal'){
+      return 70 + Math.floor(Math.random()*21);
+    }
+    if(setupMode === 'hell'){
+      return Math.floor(Math.random()*31) - 10;
+    }
+    // fail：全部挂科
+    return Math.floor(Math.random()*60);
+  }
+
+  function doLogin(){
+    const sid = document.getElementById('input-sid').value.trim() || '20260001';
+    const name = document.getElementById('input-name').value.trim() || '同学';
+    document.getElementById('top-label').textContent = '学号：' + sid + ' | ' + name;
+    document.getElementById('grade-title').textContent = (document.getElementById('setup-school').value || '') + ' · ' + (document.getElementById('setup-title').value || '成绩');
+    document.getElementById('grade-term').innerHTML = '<option>' + (document.getElementById('setup-term').value || '') + '</option>';
+    const tbody = document.getElementById('grade-body');
+    const total = customCourses.length;
+    let sum = 0;
+    tbody.innerHTML = customCourses.map((g,i)=>{
+      const max = g.maxScore || 100;
+      // 从输入值解析分数和满分：支持纯数字 或 "x/y" 格式
+      let rawScore, displayMax;
+      if(typeof g.score === 'string' && g.score.includes('/')){
+        const parts = g.score.split('/');
+        rawScore = parseFloat(parts[0]) || 0;
+        displayMax = parseFloat(parts[1]) || max;
+      } else {
+        rawScore = typeof g.score === 'number' ? g.score : (parseFloat(g.score) || 0);
+        displayMax = max;
+      }
+      sum += rawScore;
+      const ratio = rawScore / displayMax;
+      const cls = ratio >= 0.6 ? 'score-good' : 'score-fail';
+      const displayScore = scoreMode === 'fraction' ? rawScore + '/' + displayMax : rawScore;
+      return `<tr>
+        <td>${i+1}</td>
+        <td style="text-align:left;">${g.name}</td>
+        <td>${parseFloat(g.credit).toFixed(1)}</td>
+        <td>${g.teacher}</td>
+        <td class="${cls}">${displayScore}</td>
+      </tr>`;
+    }).join('');
+    const avg = total ? (sum / total).toFixed(1) : '0';
+    const rank = document.getElementById('setup-rank').value || '-';
+    document.getElementById('summary-box').innerHTML =
+      `<div>平均分：<b>${avg}</b></div>
+       <div>班级排名：<b>${rank}</b></div>`;
+    document.getElementById('warning-box').innerHTML =
+      `<strong>【${currentStage}学业通知】</strong><br>本学期成绩已生成，请认真查看。`;
+    document.getElementById('top-user').style.display = 'inline';
+    switchView('view-grade');
+  }
+
+  function closeModal(){ document.getElementById('warn-modal').classList.remove('show'); }
+
+  function logout(){
+    document.getElementById('top-user').style.display = 'none';
+    switchView('view-stage');
+  }
+</script>
+
+</body>
+</html>
+<!-- （注：内容由AI生成） -->

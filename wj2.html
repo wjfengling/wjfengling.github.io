@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>中小学生精神状况调查问卷</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2316365c'/%3E%3Cpath d='M9 10h14M9 16h14M9 22h9' stroke='%23c8a45c' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --navy:#16365c;
+    --navy-deep:#0f2744;
+    --gold:#b08d46;
+    --ink:#1f2933;
+    --ink-soft:#52606d;
+    --line:#e3e7ec;
+    --bg:#f4f6f8;
+    --card:#ffffff;
+    --danger:#b3352b;
+    --danger-bg:#fdf3f2;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.7;
+    font-size:15px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .serif{font-family:Georgia,"Songti SC","STSong","SimSun",serif;}
+
+  /* ===== 头部内嵌进度条 ===== */
+  .progress-track{
+    position:absolute;left:0;right:0;bottom:0;height:3px;
+    background:rgba(255,255,255,.14);
+  }
+  .progress-bar{
+    height:100%;width:0;
+    background:var(--gold);
+    transition:width .35s ease;
+  }
+
+  /* ===== 收缩后顶栏工具（随滚动淡入） ===== */
+  .bar-tools{
+    margin-left:auto;
+    flex:none;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    opacity:var(--p,0);
+    width:calc(120px * var(--p,0));
+    overflow:hidden;
+    transition:opacity .1s linear;
+  }
+  .bar-progress{
+    font-size:12.5px;
+    color:#b9c8d8;
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+  }
+  .bar-top{
+    flex:none;
+    width:32px;height:32px;
+    border:1px solid rgba(185,200,216,.4);
+    border-radius:7px;
+    background:transparent;
+    color:#d7e0ea;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    transition:background .15s ease,color .15s ease;
+  }
+  .bar-top:hover{background:rgba(255,255,255,.1);color:#fff;}
+  .bar-top svg{width:17px;height:17px;}
+
+  /* ===== 免责声明弹窗 ===== */
+  .modal-mask{
+    position:fixed;inset:0;
+    background:rgba(10,22,37,.62);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    z-index:100;
+    opacity:0;
+    visibility:hidden;
+    transition:opacity .28s ease, visibility .28s ease;
+  }
+  .modal-mask.show{opacity:1;visibility:visible;}
+  .modal{
+    background:#fff;
+    width:100%;
+    max-width:420px;
+    border-radius:12px;
+    overflow:hidden;
+    box-shadow:0 24px 60px rgba(8,20,35,.35);
+    transform:translateY(14px) scale(.98);
+    transition:transform .28s ease;
+  }
+  .modal-mask.show .modal{transform:translateY(0) scale(1);}
+  .modal-head{
+    background:var(--navy);
+    color:#fff;
+    padding:18px 22px;
+    display:flex;
+    align-items:center;
+    gap:11px;
+  }
+  .modal-head svg{width:21px;height:21px;flex:none;}
+  .modal-head h2{
+    font-size:16.5px;
+    font-weight:700;
+    letter-spacing:.05em;
+  }
+  .modal-body{
+    padding:22px;
+    font-size:14.5px;
+    color:var(--ink-soft);
+    line-height:1.8;
+  }
+  .modal-body p{margin-bottom:10px;}
+  .modal-body strong{color:var(--navy);font-weight:600;}
+  .modal-body .tag{
+    display:inline-block;
+    font-size:12px;
+    color:var(--gold);
+    border:1px solid var(--gold);
+    border-radius:4px;
+    padding:0 8px;
+    margin-right:6px;
+  }
+  .modal-foot{
+    padding:0 22px 22px;
+  }
+  .modal-btn{
+    width:100%;
+    min-height:46px;
+    border:none;
+    border-radius:8px;
+    background:var(--navy);
+    color:#fff;
+    font-size:15px;
+    font-weight:600;
+    letter-spacing:.1em;
+    cursor:pointer;
+    transition:background .2s ease;
+  }
+  .modal-btn:hover{background:var(--navy-deep);}
+  body.modal-lock{overflow:hidden;}
+
+  .page{
+    max-width:760px;
+    margin:0 auto;
+    padding:0 16px 64px;
+  }
+
+  /* ===== 问卷头部（滚动收缩为顶栏，--p: 0→1） ===== */
+  .masthead{
+    position:sticky;
+    top:0;
+    z-index:40;
+    background:var(--navy);
+    color:#fff;
+    margin:0 -16px;
+    padding:calc(40px - 28px * var(--p,0)) 32px calc(32px - 22px * var(--p,0));
+    overflow:hidden;
+  }
+  .masthead .kicker{
+    font-size:12.5px;
+    letter-spacing:.22em;
+    color:var(--gold);
+    height:calc(17px - 17px * var(--p,0));
+    opacity:calc(1 - var(--p,0));
+    overflow:hidden;
+    margin-bottom:calc(14px - 14px * var(--p,0));
+  }
+  .title-row{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .masthead h1{
+    font-size:calc(27px - 11px * var(--p,0));
+    font-weight:700;
+    line-height:1.4;
+    letter-spacing:.02em;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    min-width:0;
+  }
+  .masthead .meta{
+    font-size:13px;
+    color:#b9c8d8;
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px 22px;
+    height:calc(20px - 20px * var(--p,0));
+    opacity:calc(1 - var(--p,0));
+    overflow:hidden;
+    margin-top:calc(16px - 16px * var(--p,0));
+  }
+  .masthead .meta span::before{
+    content:"";
+    display:inline-block;
+    width:5px;height:5px;border-radius:50%;
+    background:var(--gold);
+    margin-right:8px;
+    vertical-align:2px;
+  }
+
+  .intro{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-top:none;
+    margin:0 -16px;
+    padding:22px 32px 24px;
+    font-size:14px;
+    color:var(--ink-soft);
+  }
+  .intro p{margin-bottom:8px;}
+  .intro .notice{
+    margin-top:12px;
+    padding:12px 14px;
+    background:#f7f9fb;
+    border-left:3px solid var(--gold);
+    font-size:13px;
+    color:var(--ink-soft);
+  }
+  .intro strong{color:var(--navy);font-weight:600;}
+
+  /* ===== 题目区块 ===== */
+  .q-card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    margin-top:18px;
+    padding:24px 26px 22px;
+    transition:border-color .2s ease, box-shadow .2s ease;
+  }
+  .q-card.is-error{
+    border-color:var(--danger);
+    background:var(--danger-bg);
+  }
+  .q-head{
+    display:flex;
+    gap:12px;
+    align-items:baseline;
+    margin-bottom:16px;
+  }
+  .q-no{
+    flex:none;
+    font-family:Georgia,serif;
+    font-size:14px;
+    font-weight:700;
+    color:var(--navy);
+    border:1px solid var(--navy);
+    border-radius:4px;
+    padding:1px 8px;
+    line-height:1.6;
+  }
+  .q-title{
+    font-size:16px;
+    font-weight:600;
+    color:var(--ink);
+  }
+  .q-title .req{color:var(--danger);margin-right:3px;}
+  .q-type{
+    margin-left:auto;flex:none;
+    font-size:12px;
+    color:var(--ink-soft);
+    background:#f0f3f6;
+    border-radius:4px;
+    padding:2px 9px;
+  }
+  .q-errmsg{
+    display:none;
+    font-size:13px;
+    color:var(--danger);
+    margin:-6px 0 12px 44px;
+  }
+  .q-card.is-error .q-errmsg{display:block;}
+
+  /* ===== 二级追问 ===== */
+  .sub-q{
+    display:none;
+    margin:4px 0 8px 31px;
+    padding:14px 16px 8px;
+    background:#f6f8fa;
+    border-left:3px solid var(--navy);
+    border-radius:0 8px 8px 0;
+  }
+  .sub-q.show{display:block;animation:subIn .25s ease;}
+  @keyframes subIn{
+    from{opacity:0;transform:translateY(-4px);}
+    to{opacity:1;transform:translateY(0);}
+  }
+  .sub-q.is-error{background:var(--danger-bg);border-left-color:var(--danger);}
+  .sub-title{
+    font-size:14px;font-weight:600;
+    color:var(--ink);
+    margin-bottom:6px;
+  }
+  .sub-title .req{color:var(--danger);margin-right:2px;}
+  .sub-q .opt{padding:7px 10px;min-height:40px;gap:10px;}
+  .sub-q .opt-label{font-size:14px;}
+  .sub-q .dot{width:17px;height:17px;}
+  .sub-q .dot.radio::after{width:8px;height:8px;}
+  .sub-zone .sub-q{margin-left:0;margin-top:10px;}
+
+  .options{list-style:none;}
+  .options li{margin-top:2px;}
+  .opt{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:10px 12px;
+    border-radius:8px;
+    cursor:pointer;
+    min-height:44px;
+    transition:background .15s ease;
+  }
+  .opt:hover{background:#f4f7fa;}
+  .opt:active{background:#eaf0f5;}
+  .opt input{
+    position:absolute;
+    opacity:0;
+    width:0;height:0;
+  }
+  .dot{
+    flex:none;
+    width:19px;height:19px;
+    border:1.5px solid #aab6c2;
+    background:#fff;
+    position:relative;
+    transition:border-color .15s ease;
+  }
+  .dot.radio{border-radius:50%;}
+  .dot.check{border-radius:5px;}
+  .opt input:focus-visible ~ .dot{
+    outline:2px solid var(--gold);
+    outline-offset:2px;
+  }
+  .opt input:checked ~ .dot{border-color:var(--navy);}
+  .dot.radio::after{
+    content:"";
+    position:absolute;
+    top:50%;left:50%;
+    width:9px;height:9px;
+    border-radius:50%;
+    background:var(--navy);
+    transform:translate(-50%,-50%) scale(0);
+    transition:transform .16s ease;
+  }
+  .dot.check::after{
+    content:"";
+    position:absolute;
+    top:1.5px;left:5px;
+    width:5px;height:9px;
+    border:solid #fff;
+    border-width:0 2px 2px 0;
+    transform:rotate(45deg) scale(0);
+    transition:transform .16s ease;
+  }
+  .opt input:checked ~ .dot.radio::after{transform:translate(-50%,-50%) scale(1);}
+  .opt input:checked ~ .dot.check{background:var(--navy);}
+  .opt input:checked ~ .dot.check::after{transform:rotate(45deg) scale(1);}
+  .opt-label{font-size:15px;color:var(--ink);}
+  .opt input:checked ~ .opt-label{color:var(--navy);font-weight:600;}
+
+  /* ===== 量表（第7题） ===== */
+  .scale-row{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:8px;
+  }
+  .scale-cell{
+    text-align:center;
+  }
+  .scale-cell .opt{
+    flex-direction:column;
+    gap:8px;
+    padding:14px 6px 12px;
+    border:1px solid var(--line);
+    border-radius:8px;
+  }
+  .scale-cell .opt:hover{border-color:var(--navy);}
+  .scale-cell .opt input:checked ~ .opt-label{font-weight:600;}
+  .scale-cell .opt:has(input:checked){
+    border-color:var(--navy);
+    background:#f2f6fa;
+  }
+  .scale-cell .dot{margin:0 auto;}
+  .scale-cell .opt-label{font-size:13.5px;line-height:1.4;}
+
+  /* ===== 提交区 ===== */
+  .submit-bar{
+    margin-top:26px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:10px;
+  }
+  .btn-submit{
+    width:100%;
+    max-width:360px;
+    min-height:50px;
+    border:none;
+    border-radius:8px;
+    background:var(--navy);
+    color:#fff;
+    font-size:16px;
+    font-weight:600;
+    letter-spacing:.12em;
+    cursor:pointer;
+    transition:background .2s ease;
+  }
+  .btn-submit:hover{background:var(--navy-deep);}
+  .submit-bar .tip{font-size:12.5px;color:var(--ink-soft);}
+
+  /* ===== 完成页 ===== */
+  .done-view{display:none;text-align:center;padding:72px 24px;}
+  .done-view.show{display:block;}
+  .done-mark{
+    width:76px;height:76px;
+    border-radius:50%;
+    background:var(--navy);
+    margin:0 auto 26px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .done-mark svg{width:36px;height:36px;}
+  .done-view h2{
+    font-size:22px;color:var(--navy);
+    margin-bottom:12px;
+  }
+  .done-view p{
+    font-size:14.5px;color:var(--ink-soft);
+    max-width:420px;margin:0 auto 8px;
+  }
+  .btn-again{
+    margin-top:26px;
+    border:1px solid var(--navy);
+    background:transparent;
+    color:var(--navy);
+    font-size:14px;
+    padding:10px 30px;
+    border-radius:8px;
+    cursor:pointer;
+    min-height:44px;
+  }
+  .btn-again:hover{background:#eef3f8;}
+
+  /* ===== 响应式 ===== */
+  @media (max-width:560px){
+    .masthead{padding:calc(32px - 22px * var(--p,0)) 20px calc(26px - 17px * var(--p,0));}
+    .masthead h1{font-size:calc(22px - 8px * var(--p,0));}
+    .bar-tools{width:calc(104px * var(--p,0));gap:7px;}
+    .intro{padding:20px 22px;}
+    .q-card{padding:20px 16px 18px;}
+    .q-type{display:none;}
+    .scale-row{grid-template-columns:repeat(5,1fr);gap:5px;}
+    .scale-cell .opt-label{font-size:12px;}
+    .scale-cell .opt{padding:10px 2px;}
+    .sub-q{margin-left:20px;padding:12px 12px 6px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== 免责声明弹窗 ===== -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#c8a45c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 8v5M12 16h.01"/>
+      </svg>
+      <h2 id="modalTitle">免责声明</h2>
+    </div>
+    <div class="modal-body">
+      <p><span class="tag">整蛊网页</span>本网页为整蛊娱乐性质，所有题目与选项均为虚构恶搞，请勿当真。</p>
+      <p>本网页<strong>不会上传或存储您的任何信息</strong>，您的作答仅保存在当前浏览器中，关闭页面即消失。</p>
+      <p>如您已了解并同意，可点击下方按钮开始填写。</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="modal-btn" id="modalBtn">我知道了，开始填写</button>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- ===== 问卷主体 ===== -->
+  <div id="surveyView">
+    <header class="masthead" id="masthead">
+      <div class="kicker">CAMPUS LIFE SURVEY</div>
+      <div class="title-row">
+        <h1 class="serif">中小学生精神状况调查问卷</h1>
+        <div class="bar-tools">
+          <span class="bar-progress" id="barProgress">已答 0/21</span>
+          <button type="button" class="bar-top" id="barTop" aria-label="回到顶部">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="meta">
+        <span id="metaCode">问卷编号：--------</span>
+        <span>预计用时：4 分钟</span>
+        <span>共 21 题</span>
+      </div>
+      <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+    </header>
+
+    <div class="intro">
+      <p>亲爱的同学：</p>
+      <p>您好！为了解同学们的校园学习与生活状况，进一步改善教学服务与校园环境，我们组织开展本次问卷调查。</p>
+      <div class="notice">
+        <strong>填写说明：</strong>本问卷实行<strong>匿名填写</strong>，所有数据仅用于整体统计分析，不涉及个人评价，请您根据真实情况放心作答。题目均为必答题，多选题可选择一项或多项。
+      </div>
+    </div>
+
+    <form id="surveyForm" novalidate>
+      <!-- 题目由 JS 渲染 -->
+      <div id="questions"></div>
+
+      <div class="submit-bar">
+        <button type="submit" class="btn-submit">提 交 问 卷</button>
+        <span class="tip">提交后不可修改，请确认作答完整</span>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===== 完成页 ===== -->
+  <div class="done-view" id="doneView">
+    <div class="done-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#c8a45c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 12.5l5 5L20 6.5"/>
+      </svg>
+    </div>
+    <h2 class="serif">问卷提交成功</h2>
+    <p>感谢您的参与与支持，您的回答将为校园建设提供重要参考。</p>
+    <p>如需再次填写，可点击下方按钮重新开始。</p>
+    <button type="button" class="btn-again" id="btnAgain">重新填写</button>
+  </div>
+
+</div>
+
+<script>
+  /* ===== 题目配置（正式版选项） ===== */
+  /* 选项简写：O("文案") 或 O("文案", {二级标题:[二级选项]}) */
+  function O(label, sub){ return sub ? {label:label, sub:sub} : {label:label}; }
+
+  const QUESTIONS = [
+    {
+      id:1, type:"radio", tag:"单选题",
+      title:"您的性别？",
+      options:[
+        O("男"),
+        O("女"),
+        O("天使", {t:"您的翅膀是什么颜色？", o:["白色","黑色（堕落天使）","彩虹色","还没长出来"]}),
+        O("双性"),
+        O("中性"),
+        O("跨性"),
+        O("变性"),
+        O("无性"),
+        O("流性"),
+        O("顺性"),
+        O("可回收物"),
+        O("盲盒，还没拆"),
+        O("外星人"),
+        O("随缘"),
+        O("不知道"),
+        O("微生物", {t:"请问您是哪种微生物？", o:["细菌","真菌","病毒","我也不知道，我才刚分裂出来"]}),
+        O("草履虫", {t:"您的伸缩泡状态如何？", o:["运转良好","有点堵","忘了怎么伸缩"]})
+      ]
+    },
+    {
+      id:2, type:"radio", tag:"单选题",
+      title:"您是哪国人？",
+      options:[
+        O("中国"),
+        O("日本", {t:"请问您来自哪个日本？", o:["第一个日本","第二个日本","我是日本产的微生物"]}),
+        O("英国"),
+        O("印度"),
+        O("美国"),
+        O("法国"),
+        O("俄罗斯"),
+        O("韩国"),
+        O("微生物王国"),
+        O("草履虫联合酋长国"),
+        O("美食城国籍"),
+        O("云国人"),
+        O("来自评论区"),
+        O("日本", {t:"请问您来自哪个日本？", o:["第一个日本","第二个日本","我是日本产的微生物"]})
+      ]
+    },
+    {
+      id:3, type:"check", tag:"多选题",
+      title:"您去学习的目的是？",
+      options:[
+        O("学习"),
+        O("抄袭", {t:"您的抄袭手法是？", o:["一字不差型","改几个字型","熟练使用 Ctrl+C","我抄草履虫的"]}),
+        O("干饭", {t:"干饭前的仪式？", o:["先干三碗再说","边学边干","干完就睡"]}),
+        O("被爸妈逼的"),
+        O("学校有免费 WiFi"),
+        O("食堂开饭了，得来"),
+        O("同学都来了，我也来"),
+        O("为了以后能理直气壮地躺平"),
+        O("来学校吹空调"),
+        O("先上学才能放假，为了放假"),
+        O("微生物不用上学"),
+        O("其他")
+      ]
+    },
+    {
+      id:4, type:"check", tag:"多选题",
+      title:"你一般穿什么服装回学校？",
+      options:[
+        O("校服"),
+        O("东北大花袄"),
+        O("皇帝的新衣", {t:"真的看不见吗？", o:["真的看不见","我看见了（说明我不聪明）","我是微生物，看不见"]}),
+        O("蓝色妖姬", {t:"您的战袍配置？", o:["蓝色妖姬本姬","切尔西皮靴","金色传说款"]}),
+        O("蜘蛛侠紧身衣"),
+        O("奥特曼皮套"),
+        O("恐龙睡衣"),
+        O("袈裟"),
+        O("黄金铠甲"),
+        O("树叶（原始人款）"),
+        O("棉被裹着来"),
+        O("雨衣"),
+        O("我是微生物不用上学")
+      ]
+    },
+    {
+      id:5, type:"check", tag:"多选题",
+      title:"国庆放假在家你会干什么？",
+      options:[
+        O("写作业"),
+        O("被作业追着跑"),
+        O("奖励自己", {t:"奖励自己什么？", o:["一顿大餐","睡一整天","再奖励自己一次","微生物不配被奖励"]}),
+        O("原地飞升渡劫", {t:"渡劫准备得如何？", o:["九重天雷已就位","先吃碗泡面再渡","渡不过就躺平"]}),
+        O("刷视频"),
+        O("走亲戚"),
+        O("参加婚礼（国庆结婚潮）"),
+        O("看堵车直播"),
+        O("去景点看人从众"),
+        O("睡觉，补觉"),
+        O("帮微生物分家"),
+        O("等开学"),
+        O("对着镜子给自己磕头"),
+        O("研究草履虫的进化史")
+      ]
+    },
+    {
+      id:6, type:"check", tag:"多选题",
+      title:"你平常怎么上学？",
+      options:[
+        O("走路"),
+        O("开车"),
+        O("乘坐公共交通工具"),
+        O("摇花手飞过去", {t:"飞行时速多少？", o:["100 码","超音速","看摇花手的频率"]}),
+        O("骑恐龙"),
+        O("御剑飞行"),
+        O("踩滑板"),
+        O("闪现"),
+        O("坐火箭"),
+        O("骑扫把"),
+        O("爬着去"),
+        O("梦游过去"),
+        O("被狗追着跑"),
+        O("不知道"),
+        O("我是微生物不用上学"),
+        O("学校被炸了不用上学", {t:"请问是谁炸的？", o:["我炸的（不可能）","外星人","微生物干的","不知道，反正不用上学"]})
+      ]
+    },
+    {
+      id:7, type:"scale", tag:"评价量表",
+      title:"你对学校的评价？",
+      options:[
+        O("非常好"),
+        O("还不错"),
+        O("一般般"),
+        O("不太行"),
+        O("微生物看了都摇头", {t:"微生物为什么摇头？", o:["食堂太难吃","作业太多","它脖子不舒服","它只会摇头"]})
+      ]
+    },
+    {
+      id:8, type:"radio", tag:"单选题",
+      title:"您的修仙境界是？",
+      options:[
+        O("凡人，尚未入门"),
+        O("练气期"),
+        O("筑基期"),
+        O("金丹期"),
+        O("元婴期"),
+        O("化神期"),
+        O("炼虚期"),
+        O("合体期"),
+        O("大乘期"),
+        O("陆地神仙"),
+        O("走火入魔"),
+        O("已躺平，拒绝修仙"),
+        O("正在学校渡劫", {t:"您在渡什么劫？", o:["月考劫","期中劫","开学劫","请家长劫"]}),
+        O("早已飞升，留校体验生活")
+      ]
+    },
+    {
+      id:9, type:"check", tag:"多选题",
+      title:"上课走神时您通常在想什么？",
+      options:[
+        O("中午吃什么"),
+        O("晚上吃什么"),
+        O("明天吃什么"),
+        O("昨天那局游戏"),
+        O("下课铃声什么时候响"),
+        O("周末去哪玩"),
+        O("我的超能力什么时候觉醒"),
+        O("同桌为什么这么沙雕"),
+        O("放学路上买什么零食"),
+        O("我要是穿越了怎么办"),
+        O("窗外的鸟在干嘛"),
+        O("微生物现在在干嘛"),
+        O("微生物为什么要上课"),
+        O("怎么修炼成仙", {t:"修炼进度如何？", o:["练气一层","快飞升了","走火入魔"]}),
+        O("我在认真听讲（不可能）")
+      ]
+    },
+    {
+      id:10, type:"radio", tag:"单选题",
+      title:"您的起床方式是？",
+      options:[
+        O("闹钟一响立刻起"),
+        O("被梦想叫醒（假的）"),
+        O("被尿憋醒"),
+        O("被饭香唤醒"),
+        O("再睡五分钟（然后迟到）"),
+        O("被妈妈掀被子"),
+        O("自然醒"),
+        O("压根没睡"),
+        O("梦里再起"),
+        O("一睁眼就该吃午饭了"),
+        O("与床融为一体起不来", {t:"融合进度？", o:["100%，已经分不开了","正在融合","被床封印了"]}),
+        O("微生物不用起床")
+      ]
+    },
+    {
+      id:11, type:"check", tag:"多选题",
+      title:"考试前您通常怎么做？",
+      options:[
+        O("认真复习"),
+        O("复习了但没完全复习"),
+        O("临时抱佛脚"),
+        O("看同桌复习我就放心了"),
+        O("通宵复习然后睡着"),
+        O("考前先睡一觉再说"),
+        O("吃油条加鸡蛋（凑 100 分）"),
+        O("转发锦鲤", {t:"锦鲤回复了吗？", o:["已读不回","显灵了","我转发了一百条"]}),
+        O("拜考神"),
+        O("烧香"),
+        O("全靠玄学", {t:"您属于哪个玄学流派？", o:["掷骰子","蒙C定律","考前占卜"]}),
+        O("微生物不用考试")
+      ]
+    },
+    {
+      id:12, type:"radio", tag:"单选题",
+      title:"您觉得自己是什么品种的？",
+      options:[
+        O("纯种人类"),
+        O("野生人类"),
+        O("天选之子"),
+        O("快乐星球在逃居民"),
+        O("显眼包"),
+        O("柠檬精"),
+        O("鸽子（擅长放鸽子）"),
+        O("咸鱼"),
+        O("杠精"),
+        O("戏精"),
+        O("碳水化合物"),
+        O("沙雕本雕", {t:"沙雕等级是？", o:["初级","中级","国家级","宇宙级"]}),
+        O("微生物"),
+        O("草履虫本虫"),
+        O("蓝色妖姬本姬", {t:"您的妖姬编号？", o:["001","250","我是独一份"]})
+      ]
+    },
+    {
+      id:13, type:"check", tag:"多选题",
+      title:"您的特长是？",
+      options:[
+        O("干饭"),
+        O("上课睡觉"),
+        O("摸鱼"),
+        O("踩点进教室"),
+        O("忘带作业"),
+        O("一上课就饿"),
+        O("一下课就精神"),
+        O("花钱"),
+        O("熬夜"),
+        O("装死"),
+        O("头发消失术"),
+        O("表情包制造"),
+        O("摇花手", {t:"花手等级？", o:["入门","熟练","大师","祖师爷"]}),
+        O("发呆"),
+        O("与微生物交流", {t:"你们都聊些什么？", o:["讨论分裂","讨论干饭","微生物说它不想上学"]})
+      ]
+    },
+    {
+      id:14, type:"radio", tag:"单选题",
+      title:"如果可以变身，您想变成？",
+      options:[
+        O("天使"),
+        O("微生物"),
+        O("草履虫"),
+        O("一阵风"),
+        O("一朵云"),
+        O("校门口的保安"),
+        O("班主任的眼镜"),
+        O("教室的空调"),
+        O("食堂的红烧肉"),
+        O("宿舍的床"),
+        O("WiFi 信号"),
+        O("垃圾桶"),
+        O("学校门口的石狮子", {t:"您嘴里含球吗？", o:["含着","球被偷了","我就是那个球"]}),
+        O("食堂的饭勺（每天被饭包围）", {t:"打饭手抖吗？", o:["从不抖（良心）","微抖","抖成帕金森"]}),
+        O("蓝色妖姬")
+      ]
+    },
+    {
+      id:15, type:"radio", tag:"单选题",
+      title:"您的干饭实力如何？",
+      options:[
+        O("食堂三碗饭起步", {t:"配几个菜？", o:["三个","五个","盘子叠成塔"]}),
+        O("一锅起步"),
+        O("24 小时随时能吃"),
+        O("干饭干到食堂关门"),
+        O("汤都喝光"),
+        O("碗都舔干净"),
+        O("饭前零食不算饭"),
+        O("干饭不积极，思想有问题"),
+        O("靠光合作用，不吃饭", {t:"光合效率如何？", o:["晒晒太阳就饱","阴天会饿","我是绿植"]}),
+        O("看到饭就饱了")
+      ]
+    },
+    {
+      id:16, type:"check", tag:"多选题",
+      title:"您熬夜的主要原因是？",
+      options:[
+        O("刷视频停不下来"),
+        O("追剧"),
+        O("看小说"),
+        O("打游戏上分", {t:"上了什么段？", o:["王者","青铜（越熬越菜）","还在原地"]}),
+        O("赶作业"),
+        O("白天睡多了"),
+        O("等一个人的消息"),
+        O("就是不想睡"),
+        O("研究微生物夜间活动"),
+        O("深夜 emo"),
+        O("与床大眼瞪小眼睡不着"),
+        O("偷偷修炼", {t:"夜间修炼成果？", o:["突破一层","走火入魔","修着修着睡着了"]}),
+        O("微生物不用睡觉")
+      ]
+    },
+    {
+      id:17, type:"radio", tag:"单选题",
+      title:"您的智商水平是？",
+      options:[
+        O("250，天才中的天才", {t:"250 是谁认证的？", o:["官方认证","自产自销","草履虫评的"]}),
+        O("爱因斯坦看了都沉默"),
+        O("正常人类水平"),
+        O("智商欠费了"),
+        O("时有时无"),
+        O("看心情"),
+        O("被门夹过"),
+        O("随天气变化"),
+        O("在线但不加载"),
+        O("基本靠运气"),
+        O("草履虫看了都摇头"),
+        O("微生物都比我聪明", {t:"请问您是？", o:["认真的","谦虚一下","微生物作弊了"]})
+      ]
+    },
+    {
+      id:18, type:"check", tag:"多选题",
+      title:"您的零花钱主要用于？",
+      options:[
+        O("干饭"),
+        O("交给食堂"),
+        O("买奶茶"),
+        O("买零食"),
+        O("游戏充值"),
+        O("买皮肤"),
+        O("买盲盒"),
+        O("买彩票"),
+        O("追星"),
+        O("不知不觉就没了"),
+        O("存起来（不可能）"),
+        O("供养草履虫", {t:"供养标准？", o:["每天一滴水","高级培养液","它比我花得还多"]}),
+        O("攒着娶（嫁）蓝色妖姬", {t:"彩礼/嫁妆准备？", o:["一双切尔西","一整套蓝色战袍","微生物当嫁妆"]}),
+        O("其他")
+      ]
+    },
+    {
+      id:19, type:"radio", tag:"单选题",
+      title:"您在课堂上的状态是？",
+      options:[
+        O("认真听讲，积极发言"),
+        O("疯狂记笔记但看不懂"),
+        O("盯着黑板发呆"),
+        O("等下课"),
+        O("跟同桌传纸条"),
+        O("偷偷看小说"),
+        O("数老师说了多少个“啊”"),
+        O("被点名瞬间清醒"),
+        O("灵魂出窍"),
+        O("人在教室，魂在食堂", {t:"魂在吃什么？", o:["红烧肉","麻辣烫","食堂只有这些"]}),
+        O("点头如捣蒜（打瞌睡）"),
+        O("与周公下棋", {t:"棋局胜负？", o:["赢了","输了被罚站","下成平局"]}),
+        O("微生物不用上课")
+      ]
+    },
+    {
+      id:20, type:"radio", tag:"单选题",
+      title:"您的理想职业是？",
+      options:[
+        O("干饭品鉴师"),
+        O("食堂试吃员"),
+        O("职业躺平家"),
+        O("睡觉体验官"),
+        O("做梦师"),
+        O("游戏主播"),
+        O("美食博主"),
+        O("职业观众"),
+        O("表情包设计师"),
+        O("云朵饲养员"),
+        O("不用上班的那种"),
+        O("修仙者"),
+        O("微生物饲养员", {t:"饲养规模？", o:["一只","一培养皿","整个太平洋"]}),
+        O("食堂打饭阿姨（手不抖的那种）", {t:"手抖等级？", o:["不抖（良心）","微抖","抖成帕金森"]}),
+        O("其他")
+      ]
+    },
+    {
+      id:21, type:"radio", tag:"单选题",
+      title:"您的人生信条是？",
+      options:[
+        O("干饭不积极，思想有问题"),
+        O("没有什么是一顿饭解决不了的"),
+        O("能躺着绝不坐着"),
+        O("今天的事明天再说"),
+        O("摆烂万岁"),
+        O("开心最重要"),
+        O("笑一笑，十年少"),
+        O("船到桥头自然直"),
+        O("生死有命，富贵在天"),
+        O("微生物的命也是命"),
+        O("只要我不尴尬，尴尬的就是别人"),
+        O("躺平也是一种修行"),
+        O("微生物也有春天", {t:"春天来了吗？", o:["来了，正在分裂","还在等","微生物的春天是培养皿"]}),
+        O("我命由我不由天", {t:"天怎么说？", o:["天说你说得对","天没理我","天让我先写作业"]})
+      ]
+    }
+  ];
+
+  const qWrap = document.getElementById("questions");
+  const form = document.getElementById("surveyForm");
+  const progressBar = document.getElementById("progressBar");
+
+  /* ===== 二级追问容器 ===== */
+  function subBoxHtml(q, o, i){
+    if(!o.sub) return "";
+    var subName = "sub_q"+q.id+"_"+i;
+    var inner = '<div class="sub-title"><span class="req">*</span>'+o.sub.t+'</div>'
+      + '<ul class="options">' + o.sub.o.map(function(so){
+        return '<li><label class="opt">'
+          + '<input type="radio" name="'+subName+'" value="'+so+'">'
+          + '<span class="dot radio"></span>'
+          + '<span class="opt-label">'+so+'</span>'
+          + '</label></li>';
+      }).join("") + '</ul>';
+    return '<div class="sub-q" id="sub-'+q.id+'-'+i+'" data-subname="'+subName+'">'+inner+'</div>';
+  }
+
+  /* ===== 渲染题目 ===== */
+  function renderQuestions(){
+    qWrap.innerHTML = QUESTIONS.map(function(q){
+      var pad = String(q.id).padStart(2,"0");
+      var inputType = q.type === "radio" || q.type === "scale" ? "radio" : "checkbox";
+      var dotClass = inputType === "radio" ? "radio" : "check";
+
+      var body;
+      if(q.type === "scale"){
+        body = '<div class="scale-row">' + q.options.map(function(o,i){
+          return '<div class="scale-cell"><label class="opt">'
+            + '<input type="radio" name="q'+q.id+'" value="'+o.label+'" data-idx="'+i+'">'
+            + '<span class="dot radio"></span>'
+            + '<span class="opt-label">'+o.label+'</span>'
+            + '</label></div>';
+        }).join("") + '</div>'
+        + '<div class="sub-zone">'
+        + q.options.map(function(o,i){ return subBoxHtml(q,o,i); }).join("")
+        + '</div>';
+      }else{
+        body = '<ul class="options">' + q.options.map(function(o,i){
+          return '<li><label class="opt">'
+            + '<input type="'+inputType+'" name="q'+q.id+'" value="'+o.label+'" data-idx="'+i+'">'
+            + '<span class="dot '+dotClass+'"></span>'
+            + '<span class="opt-label">'+o.label+'</span>'
+            + '</label>'
+            + subBoxHtml(q,o,i)
+            + '</li>';
+        }).join("") + '</ul>';
+      }
+
+      return '<section class="q-card" id="qcard-'+q.id+'" data-qid="'+q.id+'">'
+        + '<div class="q-head">'
+        +   '<span class="q-no">'+pad+'</span>'
+        +   '<span class="q-title"><span class="req">*</span>'+q.title+'</span>'
+        +   '<span class="q-type">'+q.tag+'</span>'
+        + '</div>'
+        + '<div class="q-errmsg">本题为必答题，请作答后再提交</div>'
+        + body
+        + '</section>';
+    }).join("");
+  }
+
+  /* ===== 二级追问展开/收起 ===== */
+  function toggleSubs(q, idx, checked, isRadio){
+    q.options.forEach(function(o,i){
+      var box = document.getElementById("sub-"+q.id+"-"+i);
+      if(!box) return;
+      var show = isRadio ? (i === idx && checked)
+                         : (i === idx ? checked : box.classList.contains("show"));
+      if(show){
+        box.classList.add("show");
+      }else{
+        box.classList.remove("show","is-error");
+        box.querySelectorAll("input").forEach(function(si){ si.checked = false; });
+      }
+    });
+  }
+
+  /* ===== 随机问卷编号：8 位大写字母 ===== */
+  function randomCode(){
+    var letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    var s = "";
+    for(var i=0;i<8;i++) s += letters.charAt(Math.floor(Math.random()*26));
+    return s;
+  }
+  document.getElementById("metaCode").textContent = "问卷编号：" + randomCode();
+
+  /* ===== 进度统计（一级题） ===== */
+  var barProgress = document.getElementById("barProgress");
+  function updateProgress(){
+    var answered = 0;
+    QUESTIONS.forEach(function(q){
+      if(form.querySelectorAll('input[name="q'+q.id+'"]:checked').length > 0) answered++;
+    });
+    progressBar.style.width = (answered / QUESTIONS.length * 100) + "%";
+    barProgress.textContent = "已答 "+answered+"/"+QUESTIONS.length;
+  }
+
+  /* ===== 滚动驱动：头部缓慢收缩变形为顶栏 ===== */
+  var masthead = document.getElementById("masthead");
+  var MORPH_DIST = 280;   // 完成变形所需滚动距离
+  var currentP = 0;
+
+  function morphLoop(){
+    var target = Math.min(1, Math.max(0, window.scrollY / MORPH_DIST));
+    currentP += (target - currentP) * 0.14;  // 缓动追赶，产生缓慢感
+    if(Math.abs(target - currentP) < 0.0008) currentP = target;
+    masthead.style.setProperty("--p", currentP.toFixed(4));
+    requestAnimationFrame(morphLoop);
+  }
+  requestAnimationFrame(morphLoop);
+
+  document.getElementById("barTop").addEventListener("click", function(){
+    window.scrollTo({top:0, behavior:"smooth"});
+  });
+
+  /* ===== 校验：一级题 + 可见二级追问 ===== */
+  function validate(){
+    var firstError = null;
+    QUESTIONS.forEach(function(q){
+      var card = document.getElementById("qcard-"+q.id);
+      var ok = form.querySelectorAll('input[name="q'+q.id+'"]:checked').length > 0;
+      if(!ok){
+        card.classList.add("is-error");
+        if(!firstError) firstError = card;
+      }else{
+        card.classList.remove("is-error");
+      }
+    });
+    form.querySelectorAll(".sub-q.show").forEach(function(box){
+      var subName = box.dataset.subname;
+      if(form.querySelectorAll('input[name="'+subName+'"]:checked').length === 0){
+        box.classList.add("is-error");
+        if(!firstError) firstError = box;
+      }else{
+        box.classList.remove("is-error");
+      }
+    });
+    if(firstError){
+      firstError.scrollIntoView({behavior:"smooth", block:"center"});
+      return false;
+    }
+    return true;
+  }
+
+  /* ===== 事件绑定 ===== */
+  form.addEventListener("change", function(e){
+    var input = e.target;
+    if(!input.matches("input")) return;
+    var card = input.closest(".q-card");
+    if(card) card.classList.remove("is-error");
+
+    if(input.name.indexOf("sub_") === 0){
+      var box = input.closest(".sub-q");
+      if(box) box.classList.remove("is-error");
+    }else{
+      var qid = parseInt(card.dataset.qid);
+      var q = QUESTIONS[qid-1];
+      var idx = parseInt(input.dataset.idx);
+      toggleSubs(q, idx, input.checked, input.type === "radio");
+    }
+    updateProgress();
+  });
+
+  form.addEventListener("submit", function(e){
+    e.preventDefault();
+    if(!validate()) return;
+    // 无后端：本地模拟提交
+    document.getElementById("surveyView").style.display = "none";
+    document.getElementById("doneView").classList.add("show");
+    progressBar.style.width = "100%";
+    window.scrollTo({top:0, behavior:"smooth"});
+  });
+
+  document.getElementById("btnAgain").addEventListener("click", function(){
+    form.reset();
+    document.querySelectorAll(".q-card").forEach(function(c){c.classList.remove("is-error");});
+    document.querySelectorAll(".sub-q").forEach(function(b){b.classList.remove("show","is-error");});
+    document.getElementById("doneView").classList.remove("show");
+    document.getElementById("surveyView").style.display = "";
+    updateProgress();
+    window.scrollTo({top:0, behavior:"smooth"});
+  });
+
+  /* ===== 免责声明弹窗（仅首次访问弹出） ===== */
+  var modalMask = document.getElementById("modalMask");
+  var seen = false;
+  try{ seen = localStorage.getItem("disclaimerSeen") === "1"; }catch(e){}
+  if(!seen){
+    modalMask.classList.add("show");
+    document.body.classList.add("modal-lock");
+  }
+  function closeModal(){
+    modalMask.classList.remove("show");
+    document.body.classList.remove("modal-lock");
+    try{ localStorage.setItem("disclaimerSeen", "1"); }catch(e){}
+  }
+  document.getElementById("modalBtn").addEventListener("click", closeModal);
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && modalMask.classList.contains("show")) closeModal();
+  });
+
+  renderQuestions();
+  updateProgress();
+</script>
+</body>
+</html>
+<!-- （注：内容由AI生成） -->

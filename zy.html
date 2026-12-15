@@ -1,0 +1,1929 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>智慧校园 · 作业完成情况查询</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='6' fill='%231a3a6b'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-weight='bold'>学</text></svg>">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: #e8edf3;
+    min-height: 100vh;
+    color: #333;
+    padding-top: 64px;
+  }
+
+  /* ===== 顶部导航 ===== */
+  .top-bar {
+    background: linear-gradient(135deg, #1a3a6b 0%, #2c5aa0 100%);
+    color: #fff;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+  }
+  .top-bar .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 17px;
+    font-weight: bold;
+  }
+  .top-bar .logo-icon {
+    width: 32px; height: 32px;
+    background: #fff;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    color: #1a3a6b;
+    font-size: 18px;
+    font-weight: 900;
+  }
+  .top-bar .right-info {
+    font-size: 12px;
+    opacity: 0.8;
+  }
+
+  /* ===== 视图切换 ===== */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .container {
+    max-width: 800px;
+    margin: 24px auto;
+    padding: 0 16px;
+  }
+
+  /* ===== 卡片 ===== */
+  .card {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    overflow: hidden;
+  }
+  .card-header {
+    background: #f5f7fa;
+    border-bottom: 1px solid #e4e7ed;
+    padding: 14px 20px;
+    font-size: 15px;
+    font-weight: bold;
+    color: #1a3a6b;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-header::before {
+    content: "";
+    width: 4px; height: 16px;
+    background: #2c5aa0;
+    border-radius: 2px;
+  }
+  .card-header .stage-tag {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: normal;
+    background: #ecf5ff;
+    color: #409eff;
+    padding: 2px 10px;
+    border-radius: 10px;
+  }
+  .card-body { padding: 24px 20px; }
+
+  /* ===== 学段选择 ===== */
+  .stage-tip {
+    text-align: center;
+    font-size: 14px;
+    color: #909399;
+    margin-bottom: 20px;
+  }
+  .stage-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .stage-card {
+    background: #f8fafc;
+    border: 1px solid #e4e7ed;
+    border-radius: 8px;
+    padding: 24px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .stage-card:hover {
+    background: #ecf5ff;
+    border-color: #409eff;
+  }
+  .stage-card .icon {
+    font-size: 36px;
+    margin-bottom: 10px;
+  }
+  .stage-card .name {
+    font-size: 18px;
+    font-weight: bold;
+    color: #1a3a6b;
+    margin-bottom: 6px;
+  }
+  .stage-card .desc {
+    font-size: 12px;
+    color: #909399;
+  }
+
+  /* ===== 表单 ===== */
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .form-group { margin-bottom: 16px; }
+  .form-group label {
+    display: block;
+    font-size: 13px;
+    color: #606266;
+    margin-bottom: 6px;
+  }
+  .form-group label .req { color: #f56c6c; margin-right: 2px; }
+  .form-group input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus { border-color: #2c5aa0; }
+
+  .captcha-row { display: flex; gap: 10px; align-items: center; }
+  .captcha-row input { flex: 1; }
+  .captcha-img {
+    width: 100px; height: 42px;
+    background: #f0f2f5;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: bold; font-style: italic;
+    letter-spacing: 3px; color: #2c5aa0;
+    cursor: pointer; user-select: none;
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, #2c5aa0, #1a3a6b);
+    color: #fff; border: none; border-radius: 4px;
+    font-size: 16px; cursor: pointer; margin-top: 6px;
+  }
+  .btn-primary:active { opacity: 0.85; }
+  .btn-back {
+    width: 100%;
+    padding: 10px;
+    background: #f5f7fa;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    color: #606266;
+    font-size: 13px;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+  .tip-text {
+    margin-top: 12px;
+    font-size: 12px;
+    color: #909399;
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  /* ===== 高级设置 ===== */
+  .adv-toggle {
+    margin-top: 12px;
+    padding: 8px 0;
+    text-align: center;
+    font-size: 13px;
+    color: #909399;
+    cursor: pointer;
+    user-select: none;
+  }
+  .adv-toggle:active { color: #606266; }
+  .adv-arrow {
+    display: inline-block;
+    transition: transform 0.2s;
+    margin-left: 4px;
+  }
+  .adv-toggle.open .adv-arrow {
+    transform: rotate(180deg);
+  }
+  .adv-panel {
+    background: #f8fafc;
+    border: 1px solid #e4e7ed;
+    border-radius: 6px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .adv-row {
+    margin-bottom: 12px;
+  }
+  .adv-row label {
+    display: block;
+    font-size: 12px;
+    color: #909399;
+    margin-bottom: 5px;
+  }
+  .adv-row input, .adv-row select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    font-size: 14px;
+    outline: none;
+    background: #fff;
+  }
+  .adv-tip {
+    font-size: 11px;
+    color: #c0c4cc;
+    text-align: center;
+  }
+  .adv-pick-btn {
+    padding: 0 14px;
+    background: #ecf5ff;
+    border: 1px solid #b3d8ff;
+    border-radius: 4px;
+    color: #409eff;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .quick-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+  .quick-btn {
+    padding: 4px 10px;
+    background: #f5f7fa;
+    border: 1px solid #e4e7ed;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #606266;
+    cursor: pointer;
+  }
+  .quick-btn:active {
+    background: #ecf5ff;
+    border-color: #409eff;
+    color: #409eff;
+  }
+
+  /* 自定义作业列表 */
+  .custom-hw-item {
+    background: #fff;
+    border: 1px solid #e4e7ed;
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+  .custom-hw-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .custom-hw-row input, .custom-hw-row select {
+    padding: 7px 8px;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    font-size: 13px;
+    outline: none;
+    width: 100%;
+  }
+  .custom-hw-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .del-hw-btn {
+    padding: 5px 12px;
+    background: #fef0f0;
+    border: 1px solid #fbc4c4;
+    border-radius: 4px;
+    color: #f56c6c;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .hw-pick-btn {
+    padding: 0 10px;
+    background: #ecf5ff;
+    border: 1px solid #b3d8ff;
+    border-radius: 4px;
+    color: #409eff;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .add-hw-btn {
+    width: 100%;
+    padding: 9px;
+    background: #ecf5ff;
+    border: 1px dashed #b3d8ff;
+    border-radius: 6px;
+    color: #409eff;
+    font-size: 13px;
+    cursor: pointer;
+    margin-top: 4px;
+  }
+  .comment-set-card {
+    background: #fff;
+    border: 1px solid #e4e7ed;
+    border-radius: 6px;
+    padding: 12px;
+  }
+
+  /* 评语选择弹窗 */
+  .comment-picker-mask {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .comment-picker-mask.show { display: flex; }
+  .comment-picker {
+    background: #fff;
+    width: 100%;
+    max-width: 440px;
+    border-radius: 10px;
+    padding: 20px 20px 0;
+    max-height: 70vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .comment-picker .cp-title {
+    font-size: 16px; font-weight: bold; text-align: center; margin-bottom: 16px;
+    flex-shrink: 0;
+  }
+  .comment-picker #comment-list {
+    overflow-y: auto;
+    flex: 1;
+    padding-bottom: 12px;
+  }
+  .comment-item {
+    padding: 12px;
+    border: 1px solid #e4e7ed;
+    border-radius: 6px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    line-height: 1.6;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .comment-item:hover {
+    border-color: #409eff;
+    background: #ecf5ff;
+  }
+  .comment-item .who {
+    font-weight: bold;
+    color: #f56c6c;
+    margin-bottom: 4px;
+  }
+  .cp-close-btn {
+    width: 100%;
+    padding: 12px;
+    background: #f5f7fa;
+    border: none;
+    border-radius: 6px;
+    color: #606266;
+    font-size: 14px;
+    cursor: pointer;
+    flex-shrink: 0;
+    margin-bottom: 16px;
+  }
+  .cp-tab {
+    flex: 1;
+    padding: 8px;
+    border: 1px solid #dcdfe6;
+    background: #fff;
+    border-radius: 6px;
+    color: #606266;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .cp-tab.active {
+    background: #409eff;
+    border-color: #409eff;
+    color: #fff;
+  }
+
+  /* ===== 加载页 ===== */
+  .loading-box { text-align: center; padding: 50px 20px; }
+  .spinner {
+    width: 48px; height: 48px;
+    border: 4px solid #e4e7ed;
+    border-top-color: #2c5aa0;
+    border-radius: 50%;
+    margin: 0 auto 20px;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 14px; color: #606266; margin-bottom: 18px; }
+  .progress-bar {
+    width: 100%; max-width: 360px;
+    height: 8px; background: #e4e7ed;
+    border-radius: 4px; margin: 0 auto; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #2c5aa0, #409eff);
+    border-radius: 4px; transition: width 0.25s;
+  }
+  .progress-num { margin-top: 10px; font-size: 13px; color: #999; }
+  .retry-btn {
+    margin-top: 12px;
+    padding: 8px 24px;
+    background: #fff;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    color: #409eff;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  /* ===== 结果页 ===== */
+  .result-hero {
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    color: #fff; padding: 20px;
+  }
+  .result-hero .rt-title { font-size: 16px; font-weight: bold; margin-bottom: 12px; }
+  .result-hero .rt-info {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px;
+    font-size: 14px;
+  }
+  .result-hero .rt-info span { opacity: 0.7; margin-right: 4px; }
+
+  .score-row {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1px; background: #e4e7ed;
+    margin: 16px; border-radius: 6px; overflow: hidden;
+  }
+  .score-cell { background: #fff; padding: 16px 8px; text-align: center; }
+  .score-cell .v { font-size: 26px; font-weight: bold; color: #f56c6c; }
+  .score-cell .v.orange { color: #e6a23c; }
+  .score-cell .k { font-size: 12px; color: #999; margin-top: 4px; }
+
+  .sec-title {
+    font-size: 14px; font-weight: bold; color: #303133;
+    margin: 18px 16px 10px;
+    padding-left: 10px; border-left: 4px solid #f56c6c;
+  }
+  .hw-table {
+    width: calc(100% - 32px);
+    margin: 0 16px 14px;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .hw-table th {
+    background: #f5f7fa; padding: 9px 8px;
+    text-align: left; color: #606266; font-weight: normal;
+    border-bottom: 1px solid #e4e7ed;
+  }
+  .hw-table td {
+    padding: 9px 8px; border-bottom: 1px solid #ebeef5;
+  }
+  .tag {
+    display: inline-block; padding: 2px 7px;
+    border-radius: 3px; font-size: 11px;
+  }
+  .tag-red { background: #fef0f0; color: #f56c6c; }
+  .tag-orange { background: #fdf6ec; color: #e6a23c; }
+  .tag-green { background: #f0f9eb; color: #67c23a; }
+  .tag-deep-green { background: #f0f9eb; color: #529b2e; font-weight: bold; }
+  .tag-light-green { background: #f4f4f5; color: #909399; }
+  .tag-yellow { background: #fdf6ec; color: #e6a23c; }
+
+  .comment-box {
+    margin: 0 16px 12px;
+    background: #fef0f0;
+    border-left: 4px solid #f56c6c;
+    padding: 12px 14px;
+    border-radius: 0 4px 4px 0;
+    font-size: 13px; line-height: 1.7; color: #606266;
+  }
+  .comment-box .who { font-weight: bold; color: #f56c6c; margin-bottom: 4px; }
+  .comment-box.warn {
+    background: #fdf6ec; border-left-color: #e6a23c;
+  }
+  .comment-box.warn .who { color: #e6a23c; }
+
+  .sys-notice {
+    margin: 0 16px 18px;
+    background: #f4f4f5;
+    border: 1px solid #e9e9eb;
+    border-radius: 4px;
+    padding: 12px 14px;
+    font-size: 12px; color: #909399; line-height: 1.7;
+  }
+
+  /* 惩罚清单 */
+  .punish-list {
+    margin: 0 16px 16px;
+  }
+  .punish-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 12px;
+    background: #fdf6ec;
+    border: 1px solid #faecd8;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: #606266;
+  }
+  .punish-item .dot {
+    width: 6px; height: 6px;
+    background: #e6a23c;
+    border-radius: 50%;
+    margin-right: 10px;
+    flex-shrink: 0;
+  }
+  .punish-item .status {
+    margin-left: auto;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  .status-progress { background: #ecf5ff; color: #409eff; }
+  .status-wait { background: #fdf6ec; color: #e6a23c; }
+  .status-danger { background: #fef0f0; color: #f56c6c; }
+
+  .btn-again {
+    display: block; width: calc(100% - 32px);
+    margin: 0 16px 16px; padding: 10px;
+    background: #f5f7fa; border: 1px solid #dcdfe6;
+    border-radius: 4px; color: #606266;
+    font-size: 13px; cursor: pointer; text-align: center;
+  }
+
+  .footer-note {
+    text-align: center; padding: 14px;
+    font-size: 11px; color: #c0c4cc;
+    line-height: 1.6;
+  }
+  .footer-note .prank { color: #e6a23c; margin-top: 4px; }
+
+  .page-footer {
+    text-align: center; padding: 16px;
+    font-size: 12px; color: #999;
+  }
+
+  /* ===== 班级选择弹窗 ===== */
+  .class-picker-mask {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 100;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .class-picker-mask.show { display: flex; }
+  .class-picker {
+    background: #fff;
+    width: 100%;
+    max-width: 500px;
+    border-radius: 12px 12px 0 0;
+    padding: 20px;
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+  .class-picker .cp-title {
+    font-size: 16px; font-weight: bold; color: #303133;
+    text-align: center; margin-bottom: 16px;
+  }
+  .cp-section { margin-bottom: 16px; }
+  .cp-section .cp-label {
+    font-size: 13px; color: #909399; margin-bottom: 10px;
+  }
+  .cp-options {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .cp-opt {
+    padding: 10px 4px;
+    text-align: center;
+    background: #f5f7fa;
+    border: 1px solid #e4e7ed;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .cp-opt:active { background: #ecf5ff; }
+  .cp-opt.selected {
+    background: #ecf5ff;
+    border-color: #409eff;
+    color: #409eff;
+    font-weight: bold;
+  }
+  .cp-opt.cp-add {
+    border-style: dashed;
+    color: #409eff;
+    background: #f0f7ff;
+  }
+  .custom-row {
+    display: none;
+    margin-top: 10px;
+    gap: 8px;
+  }
+  .custom-row input {
+    flex: 1;
+    padding: 9px 10px;
+    border: 1px solid #dcdfe6;
+    border-radius: 6px;
+    font-size: 16px;
+    outline: none;
+  }
+  .custom-row input:focus { border-color: #409eff; }
+  .custom-row button {
+    padding: 9px 16px;
+    background: #409eff;
+    color: #fff; border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .cp-confirm {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, #2c5aa0, #1a3a6b);
+    color: #fff; border: none; border-radius: 6px;
+    font-size: 15px; cursor: pointer; margin-top: 8px;
+  }
+
+  /* 班级框（只读，点击弹弹窗） */
+  .class-display {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    font-size: 16px;
+    background: #fff;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #606266;
+  }
+  .class-display.placeholder { color: #c0c4cc; }
+  .class-display .arrow { color: #c0c4cc; font-size: 14px; }
+
+  /* ===== 顶部进度条 ===== */
+  .top-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+  }
+  .top-progress {
+    position: absolute;
+    bottom: 0; left: 0;
+    height: 3px;
+    width: 0%;
+    background: #409eff;
+    z-index: 10;
+    transition: width 0.5s ease, opacity 0.3s ease;
+    opacity: 0;
+  }
+  .top-progress.run {
+    opacity: 1;
+    width: 100%;
+  }
+
+  /* ===== 视图淡入淡出 ===== */
+  .view {
+    transition: opacity 0.25s ease;
+  }
+  .view.switching {
+    opacity: 0;
+  }
+
+  /* ===== 移动端 ===== */
+  @media (max-width: 600px) {
+    .container { margin: 16px auto; }
+    .form-row { grid-template-columns: 1fr; gap: 0; }
+    .top-bar .right-info { display: none; }
+    .stage-grid { gap: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 顶部栏 -->
+<div class="top-bar">
+  <div class="logo">
+    <div class="logo-icon">学</div>
+    <span>智慧校园 · 作业管理平台</span>
+  </div>
+  <!-- 顶部进度条 -->
+  <div class="top-progress" id="top-progress"></div>
+</div>
+
+<div class="container">
+
+  <!-- ===== 视图1：学段选择 ===== -->
+  <div class="view active" id="view-stage">
+    <div class="card">
+      <div class="card-header">请选择查询学段</div>
+      <div class="card-body">
+        <div class="stage-tip">请选择你要查询的学段类别</div>
+        <div class="stage-grid">
+          <div class="stage-card" onclick="selectStage('primary')">
+            <div class="icon">📚</div>
+            <div class="name">小学</div>
+            <div class="desc">1-6 年级作业查询</div>
+          </div>
+          <div class="stage-card" onclick="selectStage('junior')">
+            <div class="icon">✏️</div>
+            <div class="name">初中</div>
+            <div class="desc">7-9 年级作业查询</div>
+          </div>
+          <div class="stage-card" onclick="selectStage('senior')">
+            <div class="icon">📖</div>
+            <div class="name">高中</div>
+            <div class="desc">高一至高三作业查询</div>
+          </div>
+          <div class="stage-card" onclick="selectStage('college')">
+            <div class="icon">🎓</div>
+            <div class="name">大学</div>
+            <div class="desc">本科作业查询</div>
+          </div>
+        </div>
+        <div class="tip-text">
+          本网站为模拟作业查询页面，仅供娱乐恶搞使用。<br>
+          所有数据均在本地浏览器生成，不会上传或存储任何你输入的信息。
+        </div>
+        <div style="text-align:center;margin-top:24px">
+          <a href="https://fengling.co" style="color:#2c5aa0;text-decoration:none;font-size:15px">返回主站 fengling.co</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 视图2：查询表单 ===== -->
+  <div class="view" id="view-form">
+    <div class="card">
+      <div class="card-header">
+        学生作业完成情况查询
+        <span class="stage-tag" id="form-stage-tag">小学</span>
+      </div>
+      <div class="card-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label><span class="req">*</span>学号</label>
+            <input type="text" id="input-sid" placeholder="请输入学号">
+          </div>
+          <div class="form-group">
+            <label><span class="req">*</span>姓名</label>
+            <input type="text" id="input-name" value="user">
+          </div>
+        </div>
+        <div class="form-group">
+          <label><span class="req">*</span>班级</label>
+          <div class="class-display placeholder" id="class-display" onclick="openClassPicker()">
+            <span id="class-display-text">请选择年级和班级</span>
+            <span class="arrow">›</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label><span class="req">*</span>验证码</label>
+          <div class="captcha-row">
+            <input type="text" id="input-captcha" readonly style="background:#f5f7fa">
+            <div class="captcha-img" id="captcha-box" onclick="refreshCaptcha()">8K2P</div>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="doQuery()">立 即 查 询</button>
+        <button class="btn-back" onclick="showView('view-stage')">← 重新选择学段</button>
+
+        <!-- 高级设置 -->
+        <div class="adv-toggle open" onclick="toggleAdv()">
+          <span>高级设置</span>
+          <span class="adv-arrow" id="adv-arrow">▴</span>
+        </div>
+        <div class="adv-panel" id="adv-panel">
+          <div class="adv-row">
+            <label>作业日期</label>
+            <input type="date" id="adv-hw-date">
+          </div>
+          <div class="adv-row">
+            <label>完成率 (%)</label>
+            <input type="number" id="adv-rate" min="0" max="100" placeholder="随机">
+            <div class="quick-row">
+              <button type="button" class="quick-btn" onclick="setQuick('adv-rate',0)">0%</button>
+              <button type="button" class="quick-btn" onclick="setQuick('adv-rate',5)">5%</button>
+              <button type="button" class="quick-btn" onclick="setQuick('adv-rate',10)">10%</button>
+              <button type="button" class="quick-btn" onclick="setQuick('adv-rate',20)">20%</button>
+            </div>
+          </div>
+          <div class="adv-row">
+            <label>未交次数</label>
+            <input type="number" id="adv-miss" min="0" placeholder="随机">
+            <div class="quick-row">
+              <button type="button" class="quick-btn" onclick="setQuick('adv-miss',10)">10次</button>
+              <button type="button" class="quick-btn" onclick="setQuick('adv-miss',20)">20次</button>
+              <button type="button" class="quick-btn" onclick="setQuick('adv-miss',30)">30次</button>
+              <button type="button" class="quick-btn" onclick="setQuick('adv-miss',50)">50次</button>
+            </div>
+          </div>
+          <div class="adv-row">
+            <label>评级</label>
+            <select id="adv-grade">
+              <option value="">随机</option>
+              <option>A</option>
+              <option>B</option>
+              <option>C</option>
+              <option>D</option>
+              <option>F</option>
+            </select>
+          </div>
+          <div class="adv-row">
+            <label>老师评语设置</label>
+            <div class="comment-set-card">
+              <div style="font-weight:bold;font-size:13px;margin-bottom:10px;color:#303133">任课老师</div>
+              <div style="display:flex;gap:8px;margin-bottom:8px">
+                <div style="flex:1;display:flex;gap:6px">
+                  <input type="text" id="adv-subject-name" placeholder="科目" style="flex:1;padding:7px 8px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px">
+                  <button type="button" class="hw-pick-btn" onclick="openSimplePick(this, 'subject')">选</button>
+                </div>
+                <div style="flex:1;display:flex;gap:6px">
+                  <input type="text" id="adv-subject-teacher" placeholder="老师" style="flex:1;padding:7px 8px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px">
+                  <button type="button" class="hw-pick-btn" onclick="openSimplePick(this, 'teacher')">选</button>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px">
+                <input type="text" id="adv-subject-comment" placeholder="留空则随机" style="flex:1;padding:7px 8px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px">
+                <button type="button" class="adv-pick-btn" onclick="openSubjectCommentPicker()">选择</button>
+              </div>
+            </div>
+            <div class="comment-set-card" style="margin-top:10px">
+              <div style="font-weight:bold;font-size:13px;margin-bottom:10px;color:#303133">班主任</div>
+              <div style="display:flex;gap:8px;margin-bottom:8px">
+                <div style="flex:1;display:flex;gap:6px">
+                  <input type="text" id="adv-headteacher" placeholder="班主任" style="flex:1;padding:7px 8px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px">
+                  <button type="button" class="hw-pick-btn" onclick="openSimplePick(this, 'teacher')">选</button>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px">
+                <input type="text" id="adv-comment" placeholder="留空则随机" style="flex:1;padding:7px 8px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px">
+                <button type="button" class="adv-pick-btn" onclick="openCommentPicker()">选择</button>
+              </div>
+            </div>
+          </div>
+          <div class="adv-row">
+            <label>自定义作业明细（留空则随机）</label>
+            <div id="custom-hw-list"></div>
+            <button type="button" class="add-hw-btn" onclick="addCustomHw()">+ 添加一科</button>
+          </div>
+          <div class="adv-row">
+            <label>自定义惩罚清单（留空则随机）</label>
+            <div id="custom-punish-list"></div>
+            <button type="button" class="add-hw-btn" onclick="addCustomPunish()">+ 添加一条惩罚</button>
+          </div>
+          <div class="adv-row">
+            <label>系统通知内容</label>
+            <div style="display:flex;gap:8px;margin-bottom:8px">
+              <input type="number" id="adv-notice-days" placeholder="天数（留空随机）" style="width:48%;flex:1">
+              <input type="number" id="adv-notice-times" placeholder="@家长次数（留空随机）" style="width:48%;flex:1">
+            </div>
+            <div style="display:flex;gap:8px">
+              <input type="text" id="adv-notice" placeholder="留空则随机模板" style="flex:1">
+              <button type="button" class="adv-pick-btn" onclick="openNoticePicker()">选模板</button>
+            </div>
+          </div>
+          <div class="adv-tip">不填则随机生成</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 视图3：加载中 ===== -->
+  <div class="view" id="view-loading">
+    <div class="card">
+      <div class="loading-box">
+        <div class="spinner"></div>
+        <div class="loading-text" id="loading-text">正在连接教务数据库...</div>
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="progress-num" id="progress-num">0%</div>
+        <button class="retry-btn" id="retry-btn" onclick="retryLoading()">重试</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 视图4：结果页 ===== -->
+  <div class="view" id="view-result">
+    <div class="card">
+      <div class="result-hero">
+        <div class="rt-info">
+          <div><span>姓名：</span><b id="r-name">--</b></div>
+          <div><span>学号：</span><b id="r-sid">--</b></div>
+          <div><span>班级：</span><b id="r-class">--</b></div>
+          <div><span>查询时间：</span><b id="r-time">--</b></div>
+        </div>
+      </div>
+
+      <div class="score-row">
+        <div class="score-cell">
+          <div class="v" id="r-rate">0%</div>
+          <div class="k">作业完成率</div>
+        </div>
+        <div class="score-cell">
+          <div class="v orange" id="r-miss">0</div>
+          <div class="k">未交次数</div>
+        </div>
+        <div class="score-cell">
+          <div class="v" id="r-grade">F</div>
+          <div class="k">本周评级</div>
+        </div>
+      </div>
+
+      <div class="sec-title">各科作业明细 <span id="r-hw-date" style="font-size:12px;color:#999;font-weight:normal;margin-left:10px"></span></div>
+      <table class="hw-table">
+        <thead>
+          <tr>
+            <th style="width:15%">科目</th>
+            <th style="width:15%">老师</th>
+            <th style="width:35%">作业内容</th>
+            <th style="width:15%">状态</th>
+            <th style="width:20%">批注</th>
+          </tr>
+        </thead>
+        <tbody id="r-tbody"></tbody>
+      </table>
+
+      <div class="sec-title">教师评语</div>
+      <div class="comment-box" id="r-comment1"></div>
+      <div class="comment-box warn" id="r-comment2"></div>
+
+      <div class="sec-title">待执行惩罚清单</div>
+      <div class="punish-list" id="r-punish-list"></div>
+
+      <div class="sys-notice" id="r-notice">
+        <b>系统通知：</b>该生已连续 <span id="r-days">--</span> 天未按时提交作业，
+        班级群内已 @家长 共 <span id="r-at">--</span> 次。请家长于本周内到校面谈。
+      </div>
+
+      <button class="btn-again" onclick="resetAll()">返回重新查询</button>
+
+      <div class="footer-note">
+        本报告由智慧校园作业管理系统自动生成 | 如有疑问请联系教务处
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 班级选择弹窗 -->
+<div class="class-picker-mask" id="class-picker-mask" onclick="closeClassPicker(event)">
+  <div class="class-picker">
+    <div class="cp-title">选择班级</div>
+    <div class="cp-section">
+      <div class="cp-label">年级</div>
+      <div class="cp-options" id="cp-grade-options"></div>
+      <div class="custom-row" id="custom-grade-row">
+        <input type="text" id="custom-grade-input" placeholder="输入自定义年级，如：三年级">
+        <button onclick="confirmCustomGrade()">确定</button>
+      </div>
+    </div>
+    <div class="cp-section">
+      <div class="cp-label">班级</div>
+      <div class="cp-options" id="cp-class-options"></div>
+      <div class="custom-row" id="custom-class-row">
+        <input type="text" id="custom-class-input" placeholder="输入自定义班级，如：尖刀班">
+        <button onclick="confirmCustomClass()">确定</button>
+      </div>
+    </div>
+    <button class="cp-confirm" onclick="confirmClass()">确 定</button>
+  </div>
+</div>
+
+<!-- 评语选择弹窗 -->
+<div class="comment-picker-mask" id="comment-picker-mask" onclick="closeCommentPicker(event)">
+  <div class="comment-picker">
+    <div class="cp-title" id="cp-title">选择班主任评语</div>
+    <div class="cp-tabs" id="cp-tabs" style="display:flex;gap:8px;margin-bottom:12px;flex-shrink:0">
+      <button type="button" class="cp-tab active" id="tab-bad" onclick="switchCommentTab('bad')">坏评语</button>
+      <button type="button" class="cp-tab" id="tab-good" onclick="switchCommentTab('good')">好评语</button>
+    </div>
+    <div id="comment-list"></div>
+    <button class="cp-close-btn" onclick="closeCommentPicker()">取消</button>
+  </div>
+</div>
+
+<div class="page-footer">
+  © 2026 智慧校园信息中心 版权所有 | 技术支持：教务处网络科
+</div>
+
+<script>
+var currentStage = 'primary';
+var stageNames = {
+  primary: '小学',
+  junior: '初中',
+  senior: '高中',
+  college: '大学'
+};
+
+var homeworkData = {
+  primary: [
+    { subject: '语文', task: '抄写生字表第3课 ×3遍', status: '未提交', tag: 'tag-red', note: '说笔被老鼠咬断了' },
+    { subject: '数学', task: '口算练习册 第15-16页', status: '未提交', tag: 'tag-red', note: '口算本喂鸡了' },
+    { subject: '英语', task: '字母 ABCDEFG 书写练习', status: '敷衍', tag: 'tag-orange', note: '只写了A' },
+    { subject: '美术', task: '我的爸爸妈妈 绘画作业', status: '抄袭', tag: 'tag-orange', note: '画了个奥特曼' },
+    { subject: '音乐', task: '《小星星》演唱打卡', status: '未提交', tag: 'tag-red', note: '说嗓子被作业吃了' },
+    { subject: '体育', task: '跳绳 1分钟×5组 打卡', status: '未提交', tag: 'tag-red', note: '绳子打结了解不开' }
+  ],
+  junior: [
+    { subject: '语文', task: '《岳阳楼记》背诵默写', status: '未提交', tag: 'tag-red', note: '空白纸一张' },
+    { subject: '数学', task: '一元二次方程 习题1-10', status: '未提交', tag: 'tag-red', note: '只写了个"解"字' },
+    { subject: '英语', task: 'Unit 3 单词×3 + 作文', status: '抄袭', tag: 'tag-orange', note: '和同桌一模一样' },
+    { subject: '物理', task: '牛顿第二定律实验报告', status: '未提交', tag: 'tag-red', note: '器材被猫碰掉了' },
+    { subject: '历史', task: '戊戌变法论述题 600字', status: '未提交', tag: 'tag-red', note: '说穿越回去问康有为了' },
+    { subject: '地理', task: '中国地形填充图册', status: '敷衍', tag: 'tag-orange', note: '把四川画成了鸡形' }
+  ],
+  senior: [
+    { subject: '语文', task: '文言文《出师表》默写', status: '未提交', tag: 'tag-red', note: '说诸葛亮托梦不让写' },
+    { subject: '数学', task: '导数压轴题专项练习 5道', status: '未提交', tag: 'tag-red', note: '看题三秒就放弃了' },
+    { subject: '英语', task: '完形填空+阅读理解 2套', status: '抄袭', tag: 'tag-orange', note: '阅读理解抄了正确答案' },
+    { subject: '物理', task: '电磁感应综合题 8道', status: '未提交', tag: 'tag-red', note: '说磁场把作业吸走了' },
+    { subject: '化学', task: '有机化学推断题 练习册', status: '未提交', tag: 'tag-red', note: '说反应太复杂反应不过来' },
+    { subject: '生物', task: '遗传定律计算题 12道', status: '敷衍', tag: 'tag-orange', note: '说孩子不是我的我不写' },
+    { subject: '政治', task: '哲学主观题 答题模板整理', status: '未提交', tag: 'tag-red', note: '说一切都是虚无写了也白写' },
+    { subject: '地理', task: '区域地理分析 大题3道', status: '未提交', tag: 'tag-red', note: '说地球太大不想分析' }
+  ],
+  college: [
+    { subject: '高等数学', task: '第三章课后习题 15道', status: '未提交', tag: 'tag-red', note: '上课坐最后一排全忘了' },
+    { subject: '大学英语', task: '视听说教程 第四单元', status: '未提交', tag: 'tag-red', note: '说耳机丢了没法听' },
+    { subject: '程序设计', task: 'Python 作业：学生管理系统', status: '未提交', tag: 'tag-red', note: '说GitHub上找不到合适的' },
+    { subject: '马原', task: '课程论文 2000字', status: '抄袭', tag: 'tag-orange', note: '查重率98%' },
+    { subject: '大学物理', task: '物理实验预习报告', status: '未提交', tag: 'tag-red', note: '说实验设备还没造出来' },
+    { subject: '体育', task: '校园跑 80公里 打卡', status: '未提交', tag: 'tag-red', note: '说骑共享单车代替了' }
+  ]
+};
+
+var teacherComments = {
+  primary: [
+    { who: '语文 · 李老师', text: '小朋友的作业本子干干净净，跟新的一样。我怀疑他是把作业当收藏品了，舍不得写一个字。' },
+    { who: '数学 · 张老师', text: '口算题做了三道，三道都错。这命中率，去买彩票应该能中五块钱。' },
+    { who: '班主任 · 王老师', text: '家长您好，孩子说作业被狗吃了。我去家访的时候看了看，狗瘦得跟作业本一样，一看就没吃过这么大的东西。' }
+  ],
+  junior: [
+    { who: '数学 · 李老师', text: '我教了二十年书，第一次见到有人把"1+1"算成"王"的。这位同学的思维已经超越了我的教学范围。' },
+    { who: '英语 · 陈老师', text: '作文通篇用拼音写的，还跟我说这是"中式英语新流派"。我谢谢你的创新，但是考试不考这个。' },
+    { who: '班主任 · 王老师', text: '家长您好，这孩子人挺聪明的，就是聪明全用在找借口上了。上周说作业本被狗撕了，结果朋友圈看到狗旁边放着崭新的作业本。' }
+  ],
+  senior: [
+    { who: '数学 · 刘老师', text: '导数大题写了个"解"字就没了。这位同学是在解空气吗？空气都比你写得多。' },
+    { who: '物理 · 张老师', text: '实验数据比我的发际线还秃。误差大到可以重新发明一个物理学分支了。' },
+    { who: '班主任 · 王老师', text: '我教书这么多年，什么学生没见过。但这位同学的作业完成率，成功打破了我们学校建校以来的历史纪录。教务处已经把他的数据做成反面教材了。' }
+  ],
+  college: [
+    { who: '高数 · 周教授', text: '同学，你这作业交上来，我怀疑你是在做行为艺术。空白也是一种表达，但我这边不接受。' },
+    { who: '程序设计 · 陈老师', text: '代码我看了，一个语法错误都没有——因为根本就没有代码。你交了个txt空文件是什么意思？' },
+    { who: '辅导员 · 赵老师', text: '同学，你已经三周没交作业了。再这样下去，我都要记不住你长什么样了。下次班会来签个到吧，让我确认一下你还在这个班。' }
+  ]
+};
+
+// 好评语预设
+var goodComments = [
+  { who: '班主任 · 王老师', text: '孩子这学期进步非常大，作业完成质量很高，上课积极发言，是同学们的好榜样，继续保持！' },
+  { who: '班主任 · 王老师', text: '家长您好，孩子最近表现特别好，作业每次都认真完成，字迹工整，老师看了都很欣慰。' },
+  { who: '班主任 · 王老师', text: '这孩子聪明又努力，学习自觉性很强，作业从来不用老师操心，将来肯定有出息。' },
+  { who: '班主任 · 王老师', text: '孩子乐于助人，团结同学，作业完成得又快又好，是老师的小助手，继续加油！' },
+  { who: '班主任 · 王老师', text: '本学期孩子成绩稳步提升，作业态度非常端正，希望家长继续配合，一起见证孩子的成长。' },
+  { who: '辅导员 · 李老师', text: '同学这学期表现优异，作业按时提交，学习态度端正，班级活动也积极参与，是个全面发展的好学生。' },
+  { who: '辅导员 · 李老师', text: '该生学习认真刻苦，作业质量很高，多次被评为优秀作业，希望继续保持，未来可期。' }
+];
+
+function refreshCaptcha() {
+  var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var s = '';
+  for (var i = 0; i < 4; i++) s += chars[Math.floor(Math.random() * chars.length)];
+  document.getElementById('captcha-box').textContent = s;
+  document.getElementById('input-captcha').value = s;
+}
+
+// 系统通知模板（坏的，默认随机用）
+var noticePool = [
+  '该生已连续 {days} 天未按时提交作业，班级群内已 @家长 共 {at} 次。请家长于本周内到校面谈。',
+  '教务处提醒：该生本学期作业完成率已低于年级平均值，请家长尽快与班主任沟通。',
+  '该生作业未交次数已达 {at} 次，已被列入重点关注名单，下周将进行家校联合谈话。',
+  '班主任温馨提示：孩子最近作业状态不太好，建议家长每天检查一下作业完成情况。',
+  '该生已连续 {days} 天未交作业，再不交将按学校规定给予相应处分。',
+  '年级组通报：该生作业完成情况排名年级倒数，希望家长重视。',
+  '该生作业抄袭/敷衍次数较多，已通知家长，请家长配合学校加强教育。'
+];
+// 好的系统通知模板
+var goodNoticePool = [
+  '该生本学期作业完成情况优秀，多次被评为优秀作业，提出表扬。',
+  '班主任表扬：孩子最近作业态度非常端正，完成质量很高，是同学们的好榜样。',
+  '教务处通报：该生作业完成率位列年级前10%，希望继续保持。',
+  '家长您好，孩子最近进步很大，作业每次都认真完成，老师非常欣慰。',
+  '该生本学期作业全勤，无一次迟交漏交，特此表扬。',
+  '年级组表扬：该生作业完成情况优异，希望其他同学向他学习。'
+];
+
+var punishPool = [  { text: '抄写课文《找春天》×10遍', status: '累计中', cls: 'status-progress' },
+  { text: '站立听课×20分钟', status: '待执行', cls: 'status-wait' },
+  { text: '请家长到校喝茶×1次', status: '高危预警', cls: 'status-danger' },
+  { text: '罚抄英语单词×50个', status: '累计中', cls: 'status-progress' },
+  { text: '课间不准出教室×1周', status: '待执行', cls: 'status-wait' },
+  { text: '写保证书×3份', status: '累计中', cls: 'status-progress' },
+  { text: '打扫卫生×1周', status: '待执行', cls: 'status-wait' },
+  { text: '班主任已联系家长', status: '高危预警', cls: 'status-danger' },
+  { text: '数学错题本重做×2遍', status: '累计中', cls: 'status-progress' },
+  { text: '取消本学期评优资格', status: '待执行', cls: 'status-wait' },
+  { text: '政教处通报批评', status: '高危预警', cls: 'status-danger' },
+  { text: '罚站走廊×1节课', status: '待执行', cls: 'status-wait' },
+  { text: '抄学生守则×5遍', status: '累计中', cls: 'status-progress' },
+  { text: '周末留校补习×2次', status: '待执行', cls: 'status-wait' },
+  { text: '家长群点名批评', status: '高危预警', cls: 'status-danger' },
+  { text: '罚跑操场×5圈', status: '待执行', cls: 'status-wait' },
+  { text: '语文课文背诵×3篇', status: '累计中', cls: 'status-progress' },
+  { text: '取消春游/秋游资格', status: '待执行', cls: 'status-wait' },
+  { text: '记过处分×1次', status: '高危预警', cls: 'status-danger' },
+  { text: '数学口算题×100道', status: '累计中', cls: 'status-progress' },
+  { text: '写检讨×2000字', status: '待执行', cls: 'status-wait' },
+  { text: '辅导员约谈×1次', status: '高危预警', cls: 'status-danger' },
+  { text: '体育体测补测×3次', status: '待执行', cls: 'status-wait' },
+  { text: '专业挂科预警', status: '高危预警', cls: 'status-danger' }
+];
+
+var punishItemIdx = 0;
+function addCustomPunish(data) {
+  var list = document.getElementById('custom-punish-list');
+  var item = document.createElement('div');
+  item.className = 'custom-hw-item';
+  item.id = 'punish-item-' + (punishItemIdx++);
+  item.innerHTML =
+    '<div style="margin-bottom:8px">' +
+    '<input type="text" class="punish-text" placeholder="惩罚内容" value="' + (data ? data.text : '') + '" style="width:100%;padding:7px 8px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;outline:none;box-sizing:border-box">' +
+    '</div>' +
+    '<div style="display:flex;gap:8px;align-items:center">' +
+    '<select class="punish-status" style="flex:0 0 auto;width:80px;padding:6px 8px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;box-sizing:border-box">' +
+    '<option value="累计中">累计中</option>' +
+    '<option value="待执行">待执行</option>' +
+    '<option value="高危预警">高危预警</option>' +
+    '</select>' +
+    '<button type="button" class="hw-pick-btn" onclick="openPunishPick(this)">选预设</button>' +
+    '<button type="button" class="del-hw-btn" onclick="this.parentElement.parentElement.remove()" style="margin-left:auto">删除</button>' +
+    '</div>';
+  list.appendChild(item);
+  if (data && data.status) {
+    item.querySelector('.punish-status').value = data.status;
+  }
+}
+
+function getCustomPunishList() {
+  var items = document.querySelectorAll('#custom-punish-list .custom-hw-item');
+  var result = [];
+  var statusMap = {
+    '累计中': 'status-progress',
+    '待执行': 'status-wait',
+    '高危预警': 'status-danger'
+  };
+  items.forEach(function(item) {
+    var text = item.querySelector('.punish-text').value.trim();
+    if (!text) return;
+    var status = item.querySelector('.punish-status').value;
+    result.push({ text: text, status: status, cls: statusMap[status] });
+  });
+  return result;
+}
+
+function openPunishPick(btn) {
+  var input = btn.closest('.custom-hw-item').querySelector('.punish-text');
+  var list = document.getElementById('comment-list');
+  list.innerHTML = '';
+  punishPool.forEach(function(p) {
+    var div = document.createElement('div');
+    div.className = 'comment-item';
+    div.textContent = p.text + '（' + p.status + '）';
+    div.onclick = function() {
+      input.value = p.text;
+      btn.closest('.custom-hw-item').querySelector('.punish-status').value = p.status;
+      closeCommentPicker();
+    };
+    list.appendChild(div);
+  });
+  document.getElementById('comment-picker-mask').classList.add('show');
+}
+
+function toggleAdv() {
+  var panel = document.getElementById('adv-panel');
+  var toggle = document.querySelector('.adv-toggle');
+  if (panel.style.display === 'none') {
+    panel.style.display = 'block';
+    toggle.classList.add('open');
+  } else {
+    panel.style.display = 'none';
+    toggle.classList.remove('open');
+  }
+}
+
+function setQuick(inputId, val) {
+  document.getElementById(inputId).value = val;
+}
+
+var hwItemIdx = 0;
+function addCustomHw(data) {
+  var list = document.getElementById('custom-hw-list');
+  var item = document.createElement('div');
+  item.className = 'custom-hw-item';
+  item.id = 'hw-item-' + (hwItemIdx++);
+  var defaultStatuses = ['未提交', '抄袭', '敷衍'];
+  var defaultStatus = data && data.status ? data.status : defaultStatuses[Math.floor(Math.random() * defaultStatuses.length)];
+  item.innerHTML =
+    '<div class="custom-hw-row">' +
+    '<div style="flex:1;display:flex;gap:6px"><input type="text" class="hw-subject" placeholder="科目" value="' + (data ? data.subject : '') + '" style="flex:1"><button type="button" class="hw-pick-btn" onclick="openSimplePick(this, \'subject\')">选</button></div>' +
+    '<div style="flex:1;display:flex;gap:6px"><input type="text" class="hw-teacher" placeholder="老师" value="' + (data && data.teacher ? data.teacher : '') + '" style="flex:1"><button type="button" class="hw-pick-btn" onclick="openHwPicker(this,\'teacher\')">选</button></div>' +
+    '</div>' +
+    '<div class="custom-hw-row">' +
+    '<select class="hw-status">' +
+    '<option value="未提交">未提交</option>' +
+    '<option value="抄袭">抄袭</option>' +
+    '<option value="敷衍">敷衍</option>' +
+    '<option value="A+">A+</option>' +
+    '<option value="A">A</option>' +
+    '<option value="B">B</option>' +
+    '<option value="C">C</option>' +
+    '<option value="D">D</option>' +
+    '</select>' +
+    '<div style="flex:1;display:flex;gap:6px"><input type="text" class="hw-task" placeholder="作业内容" value="' + (data ? data.task : '') + '" style="flex:1"><button type="button" class="hw-pick-btn" onclick="openHwPicker(this,\'task\')">选</button></div>' +
+    '</div>' +
+    '<div class="custom-hw-row">' +
+    '<div style="flex:1;display:flex;gap:6px"><input type="text" class="hw-note" placeholder="老师批注" value="' + (data ? data.note : '') + '" style="flex:1"><button type="button" class="hw-pick-btn" onclick="openHwPicker(this,\'note\')">选</button></div>' +
+    '</div>' +
+    '<div class="custom-hw-actions">' +
+    '<button type="button" class="del-hw-btn" onclick="this.parentElement.parentElement.remove()">删除</button>' +
+    '</div>';
+  list.appendChild(item);
+  item.querySelector('.hw-status').value = defaultStatus;
+}
+
+function getCustomHwList() {
+  var items = document.querySelectorAll('#custom-hw-list .custom-hw-item');
+  var result = [];
+  items.forEach(function(item) {
+    var subject = item.querySelector('.hw-subject').value.trim();
+    if (!subject) return;
+    result.push({
+      subject: subject,
+      teacher: item.querySelector('.hw-teacher').value.trim(),
+      task: item.querySelector('.hw-task').value.trim(),
+      status: item.querySelector('.hw-status').value,
+      note: item.querySelector('.hw-note').value.trim()
+    });
+  });
+  return result;
+}
+
+// 预设作业内容池
+var presetTasks = [
+  // 小学
+  '抄写生字表第3课 ×3遍', '口算练习册 第15-16页', '字母 ABCDEFG 书写练习',
+  '我的爸爸妈妈 绘画作业', '《小星星》演唱打卡', '跳绳 1分钟×5组 打卡',
+  '拼音默写 a o e i u ü', '数学口算卡 100道', '英语字母描红本',
+  '手工课 折纸小兔子', '体育课 广播体操打卡', '语文课 朗读课文3遍录音',
+  // 初中
+  '《岳阳楼记》背诵默写', '一元二次方程 习题1-10', 'Unit 3 单词×3 + 作文',
+  '牛顿第二定律实验报告', '戊戌变法论述题 600字', '中国地形填充图册',
+  '语文文言文翻译 5段', '英语完形填空 2篇', '物理电路图练习',
+  '历史年代尺整理', '生物细胞结构图手绘', '地理气候类型归纳',
+  // 高中
+  '《出师表》默写', '导数压轴题专项 5道', '完形+阅读 2套',
+  '电磁感应综合题 8道', '有机化学推断题 练习册', '遗传定律计算题 12道',
+  '哲学主观题 答题模板', '区域地理分析 大题3道', '语文作文素材整理',
+  '数学错题本重做', '英语范文背诵', '物理受力分析专题',
+  '化学方程式配平 30题', '生物实验步骤默写', '政治时事评论 800字',
+  // 大学
+  '高等数学 第三章习题15道', '视听说教程 第四单元', 'Python 学生管理系统',
+  '马原课程论文 2000字', '大学物理 预习报告', '校园跑 80公里打卡',
+  '线性代数 课后习题', '大学语文 读后感', '概率论 作业题集',
+  'C语言 指针实验报告', '毛概 社会实践报告', '体育 体测打卡记录'
+];
+// 预设批注池
+var presetNotes = [
+  '说笔被老鼠咬断了', '口算本喂鸡了', '只写了A', '画了个奥特曼',
+  '说嗓子被作业吃了', '绳子打结了解不开', '空白纸一张', '只写了个"解"字',
+  '和同桌一模一样', '器材被猫碰掉了', '说穿越回去问康有为了', '把四川画成了鸡形',
+  '说诸葛亮托梦不让写', '看题三秒就放弃了', '阅读理解抄了正确答案',
+  '说磁场把作业吸走了', '说反应太复杂反应不过来', '说孩子不是我的我不写',
+  '上课坐最后一排全忘了', '说耳机丢了没法听', '说GitHub上找不到合适的',
+  '说作业本被狗撕了', '说书包落学校了', '说家里停电了写不了',
+  '写了三个字就出去玩了', '说眼睛疼看不了书', '说手骨折了握不住笔',
+  '交上来一张白纸', '说作业在来的路上堵车了', '说梦到老师说不用写了',
+  '字比蚂蚁还小', '说奶奶教他写的不对', '交上来的是美术本',
+  '说他爸帮他写的被他妈骂了', '说忘了今天是星期几', '说他觉得作业没必要写',
+  '查重率98%', '说参考了隔壁班的', '说百度上抄的忘了删来源',
+  '代码一个语法错误都没有因为根本没写', '说实验设备还没造出来',
+  '说骑共享单车代替了校园跑', '说体测前一天脚扭了'
+];
+
+// 预设老师池
+var presetTeachers = [
+  '王老师', '李老师', '张老师', '刘老师', '陈老师', '杨老师', '赵老师', '黄老师',
+  '周老师', '吴老师', '徐老师', '孙老师', '马老师', '朱老师', '胡老师', '郭老师',
+  '林老师', '何老师', '高老师', '罗老师', '郑老师', '梁老师', '谢老师', '宋老师'
+];
+
+var currentPickerInput = null;
+var currentPickerMode = 'comment'; // comment / task / note / teacher
+function openHwPicker(btn, type) {
+  var input = btn.parentElement.querySelector('input');
+  currentPickerInput = input;
+  var list = document.getElementById('comment-list');
+  list.innerHTML = '';
+  var tabsEl = document.getElementById('cp-tabs');
+  if (type === 'task') {
+    currentPickerMode = 'task';
+    document.getElementById('cp-title').textContent = '选择作业内容';
+    tabsEl.style.display = 'none';
+    presetTasks.forEach(function(text) {
+      var div = document.createElement('div');
+      div.className = 'comment-item';
+      div.textContent = text;
+      div.onclick = function() {
+        input.value = text;
+        closeCommentPicker();
+      };
+      list.appendChild(div);
+    });
+  } else if (type === 'teacher') {
+    currentPickerMode = 'teacher';
+    document.getElementById('cp-title').textContent = '选择老师';
+    tabsEl.style.display = 'none';
+    presetTeachers.forEach(function(text) {
+      var div = document.createElement('div');
+      div.className = 'comment-item';
+      div.textContent = text;
+      div.onclick = function() {
+        input.value = text;
+        closeCommentPicker();
+      };
+      list.appendChild(div);
+    });
+  } else if (type === 'note') {
+    currentPickerMode = 'note';
+    document.getElementById('cp-title').textContent = '选择老师批注';
+    tabsEl.style.display = 'flex';
+    document.getElementById('tab-bad').textContent = '坏批注';
+    document.getElementById('tab-good').textContent = '好批注';
+    switchCommentTab('bad');
+    document.getElementById('tab-bad').classList.add('active');
+    document.getElementById('tab-good').classList.remove('active');
+  }
+  document.getElementById('comment-picker-mask').classList.add('show');
+}
+
+var currentCommentType = 'headteacher'; // headteacher / subject
+var currentCommentTab = 'bad';
+
+function openCommentPicker() {
+  currentPickerMode = 'comment';
+  currentCommentType = 'headteacher';
+  currentCommentTab = 'bad';
+  document.getElementById('cp-title').textContent = '选择班主任评语';
+  document.getElementById('tab-bad').textContent = '坏评语';
+  document.getElementById('tab-good').textContent = '好评语';
+  document.getElementById('cp-tabs').style.display = 'flex';
+  document.getElementById('tab-bad').classList.add('active');
+  document.getElementById('tab-good').classList.remove('active');
+  renderCommentList();
+  document.getElementById('comment-picker-mask').classList.add('show');
+}
+
+function switchCommentTab(tab) {
+  currentCommentTab = tab;
+  document.getElementById('tab-bad').classList.toggle('active', tab === 'bad');
+  document.getElementById('tab-good').classList.toggle('active', tab === 'good');
+  if (currentPickerMode === 'note') {
+    renderNoteList();
+  } else {
+    renderCommentList();
+  }
+}
+
+// 好批注预设
+var goodNotes = [
+  '作业写得很认真，继续保持！', '字迹工整，正确率很高，很棒！',
+  '进步很大，老师为你骄傲！', '上课认真听讲，作业也完成得很好！',
+  '很有想法的作业，继续加油！', '家长辅导得很到位，孩子很优秀！',
+  '作业完成质量很高，是同学们的榜样！'
+];
+
+// 科目预设
+var presetSubjects = ['语文', '数学', '英语', '物理', '化学', '生物', '历史', '地理', '政治', '体育', '音乐', '美术', '信息技术', '通用技术'];
+
+function openSimplePick(btn, type) {
+  var input = btn.parentElement.querySelector('input');
+  currentPickerInput = input;
+  var list = document.getElementById('comment-list');
+  list.innerHTML = '';
+  document.getElementById('cp-tabs').style.display = 'none';
+  var pool = type === 'teacher' ? presetTeachers : presetSubjects;
+  document.getElementById('cp-title').textContent = type === 'teacher' ? '选择老师' : '选择科目';
+  pool.forEach(function(text) {
+    var div = document.createElement('div');
+    div.className = 'comment-item';
+    div.textContent = text;
+    div.onclick = function() {
+      input.value = text;
+      closeCommentPicker();
+    };
+    list.appendChild(div);
+  });
+  document.getElementById('comment-picker-mask').classList.add('show');
+}
+
+function openNoticePicker() {
+  var list = document.getElementById('comment-list');
+  list.innerHTML = '';
+  document.getElementById('cp-tabs').style.display = 'none';
+  document.getElementById('cp-title').textContent = '选择系统通知模板';
+  // 先显示坏的
+  noticePool.forEach(function(text) {
+    var div = document.createElement('div');
+    div.className = 'comment-item';
+    div.textContent = text.replace('{days}', 'X天').replace('{at}', 'X次');
+    div.onclick = function() {
+      document.getElementById('adv-notice').value = text;
+      closeCommentPicker();
+    };
+    list.appendChild(div);
+  });
+  // 分隔线
+  var sep = document.createElement('div');
+  sep.style.cssText = 'padding:10px 16px;font-size:12px;color:#999;border-top:1px solid #eee;border-bottom:1px solid #eee;margin:4px 0';
+  sep.textContent = '—— 好的通知 ——';
+  list.appendChild(sep);
+  // 再显示好的
+  goodNoticePool.forEach(function(text) {
+    var div = document.createElement('div');
+    div.className = 'comment-item';
+    div.textContent = text;
+    div.onclick = function() {
+      document.getElementById('adv-notice').value = text;
+      closeCommentPicker();
+    };
+    list.appendChild(div);
+  });
+  document.getElementById('comment-picker-mask').classList.add('show');
+}
+
+function renderNoteList() {
+  var list = document.getElementById('comment-list');
+  list.innerHTML = '';
+  var pool = currentCommentTab === 'good' ? goodNotes : presetNotes;
+  pool.forEach(function(text) {
+    var div = document.createElement('div');
+    div.className = 'comment-item';
+    div.textContent = text;
+    div.onclick = function() {
+      currentPickerInput.value = text;
+      closeCommentPicker();
+    };
+    list.appendChild(div);
+  });
+}
+
+function renderCommentList() {
+  var list = document.getElementById('comment-list');
+  list.innerHTML = '';
+  var pool = [];
+  if (currentCommentTab === 'good') {
+    pool = goodComments;
+  } else {
+    for (var stage in teacherComments) {
+      teacherComments[stage].forEach(function(c) {
+        if (currentCommentType === 'headteacher') {
+          if (c.who.indexOf('班主任') >= 0 || c.who.indexOf('辅导员') >= 0) pool.push(c);
+        } else {
+          if (c.who.indexOf('班主任') < 0 && c.who.indexOf('辅导员') < 0) pool.push(c);
+        }
+      });
+    }
+  }
+  pool.forEach(function(c) {
+    var div = document.createElement('div');
+    div.className = 'comment-item';
+    div.textContent = c.text;
+    div.onclick = function() {
+      if (currentCommentType === 'headteacher') {
+        document.getElementById('adv-comment').value = c.text;
+      } else {
+        document.getElementById('adv-subject-comment').value = c.text;
+      }
+      closeCommentPicker();
+    };
+    list.appendChild(div);
+  });
+}
+
+function openSubjectCommentPicker() {
+  currentPickerMode = 'comment';
+  currentCommentType = 'subject';
+  currentCommentTab = 'bad';
+  document.getElementById('cp-title').textContent = '选择任课老师评语';
+  document.getElementById('tab-bad').textContent = '坏评语';
+  document.getElementById('tab-good').textContent = '好评语';
+  document.getElementById('cp-tabs').style.display = 'flex';
+  document.getElementById('tab-bad').classList.add('active');
+  document.getElementById('tab-good').classList.remove('active');
+  renderCommentList();
+  document.getElementById('comment-picker-mask').classList.add('show');
+}
+function closeCommentPicker(e) {
+  if (e && e.target.id !== 'comment-picker-mask') return;
+  document.getElementById('comment-picker-mask').classList.remove('show');
+}
+
+function todaySid() {
+  var d = new Date();
+  var y = d.getFullYear();
+  var m = ('0' + (d.getMonth() + 1)).slice(-2);
+  var day = ('0' + d.getDate()).slice(-2);
+  return '' + y + m + day;
+}
+
+// 班级选择
+var selectedGrade = '';
+var selectedClass = '';
+var gradeOptions = {
+  primary: ['1年级','2年级','3年级','4年级','5年级','6年级'],
+  junior: ['初一','初二','初三'],
+  senior: ['高一','高二','高三'],
+  college: ['23级','24级','25级','26级']
+};
+var classOptions = [];
+function getClassOptions(stage) {
+  if (stage === 'college') {
+    return ['大一', '大二', '大三', '大四'];
+  }
+  var arr = [];
+  for (var i = 1; i <= 15; i++) arr.push(i + '班');
+  return arr;
+}
+
+function openClassPicker() {
+  selectedGrade = '';
+  selectedClass = '';
+  document.getElementById('custom-grade-row').style.display = 'none';
+  document.getElementById('custom-class-row').style.display = 'none';
+  renderGradeOptions();
+  renderClassOptions();
+  document.getElementById('class-picker-mask').classList.add('show');
+}
+function closeClassPicker(e) {
+  if (e && e.target.id !== 'class-picker-mask') return;
+  document.getElementById('class-picker-mask').classList.remove('show');
+}
+function renderGradeOptions() {
+  var box = document.getElementById('cp-grade-options');
+  box.innerHTML = '';
+  gradeOptions[currentStage].forEach(function(g) {
+    var div = document.createElement('div');
+    div.className = 'cp-opt' + (selectedGrade === g ? ' selected' : '');
+    div.textContent = g;
+    div.onclick = function() { selectedGrade = g; renderGradeOptions(); };
+    box.appendChild(div);
+  });
+  // 添加按钮
+  var add = document.createElement('div');
+  add.className = 'cp-opt cp-add';
+  add.textContent = '+ 添加';
+  add.onclick = function() {
+    document.getElementById('custom-grade-row').style.display = 'block';
+    document.getElementById('custom-grade-input').focus();
+  };
+  box.appendChild(add);
+}
+function renderClassOptions() {
+  var box = document.getElementById('cp-class-options');
+  box.innerHTML = '';
+  var opts = getClassOptions(currentStage);
+  opts.forEach(function(c) {
+    var div = document.createElement('div');
+    div.className = 'cp-opt' + (selectedClass === c ? ' selected' : '');
+    div.textContent = c;
+    div.onclick = function() { selectedClass = c; renderClassOptions(); };
+    box.appendChild(div);
+  });
+  var add = document.createElement('div');
+  add.className = 'cp-opt cp-add';
+  add.textContent = '+ 添加';
+  add.onclick = function() {
+    document.getElementById('custom-class-row').style.display = 'block';
+    document.getElementById('custom-class-input').focus();
+  };
+  box.appendChild(add);
+}
+function confirmCustomGrade() {
+  var v = document.getElementById('custom-grade-input').value.trim();
+  if (!v) return;
+  selectedGrade = v;
+  document.getElementById('custom-grade-row').style.display = 'none';
+  renderGradeOptions();
+}
+function confirmCustomClass() {
+  var v = document.getElementById('custom-class-input').value.trim();
+  if (!v) return;
+  selectedClass = v;
+  document.getElementById('custom-class-row').style.display = 'none';
+  renderClassOptions();
+}
+function confirmClass() {
+  if (!selectedGrade || !selectedClass) {
+    alert('请先选择年级和班级！');
+    return;
+  }
+  var clsBase = selectedClass.replace(/班$/, '');
+  var display = selectedGrade + '（ ' + clsBase + ' ）班';
+  document.getElementById('class-display-text').textContent = display;
+  document.getElementById('class-display').classList.remove('placeholder');
+  document.getElementById('class-picker-mask').classList.remove('show');
+}
+
+var progressQueue = [];
+var progressRunning = false;
+
+function playProgress() {
+  progressQueue.push(true);
+  if (!progressRunning) runNextProgress();
+}
+
+function runNextProgress() {
+  if (progressQueue.length === 0) {
+    progressRunning = false;
+    return;
+  }
+  progressRunning = true;
+  progressQueue.shift();
+
+  var bar = document.getElementById('top-progress');
+  bar.style.transition = 'none';
+  bar.style.width = '0%';
+  bar.style.opacity = '1';
+  void bar.offsetWidth;
+  bar.style.transition = 'width 0.4s ease, opacity 0.3s ease';
+  bar.style.width = '100%';
+
+  setTimeout(function() {
+    bar.style.opacity = '0';
+    setTimeout(function() {
+      bar.style.width = '0%';
+      runNextProgress();
+    }, 300);
+  }, 400);
+}
+
+function showView(id) {
+  var current = document.querySelector('.view.active');
+  if (!current || current.id === id) return;
+  // 先淡出当前页
+  current.classList.add('switching');
+  playProgress();
+  setTimeout(function() {
+    current.classList.remove('active', 'switching');
+    var next = document.getElementById(id);
+    next.classList.add('active');
+    next.style.opacity = '0';
+    void next.offsetWidth;
+    next.style.opacity = '1';
+  }, 250);
+}
+
+function selectStage(stage) {
+  currentStage = stage;
+  document.getElementById('form-stage-tag').textContent = stageNames[stage];
+  document.getElementById('input-sid').value = todaySid();
+  refreshCaptcha();
+  // 重置自定义作业列表，按学段填默认科目
+  document.getElementById('custom-hw-list').innerHTML = '';
+  var defaults = {
+    primary: ['语文', '数学', '英语'],
+    junior: ['语文', '数学', '英语', '物理', '化学', '生物', '政治', '历史', '地理'],
+    senior: ['语文', '数学', '英语', '物理', '化学', '生物', '政治', '历史', '地理'],
+    college: ['高等数学', '大学英语', '程序设计']
+  };
+  defaults[stage].forEach(function(subj) {
+    addCustomHw({ subject: subj, task: '', note: '' });
+  });
+  // 默认选1年级1班
+  var defaultGrade = { primary: '1年级', junior: '初一', senior: '高一', college: '26级' };
+  selectedGrade = defaultGrade[stage];
+  selectedClass = stage === 'college' ? '大一' : '1班';
+  var display = stage === 'college' ? selectedGrade + ' · ' + selectedClass : selectedGrade + '（ 1 ）班';
+  document.getElementById('class-display-text').textContent = display;
+  document.getElementById('class-display').classList.remove('placeholder');
+  showView('view-form');
+}
+
+var loadingSteps = [
+  '正在连接教务数据库...',
+  '正在验证学生身份信息...',
+  '正在拉取本学期作业记录...',
+  '正在统计各科老师提交数据...',
+  '正在生成作业完成报告...',
+  '即将完成，请稍候...'
+];
+
+function doQuery() {
+  var name = document.getElementById('input-name').value.trim();
+  if (!name) { alert('请输入学生姓名！'); return; }
+  if (document.getElementById('class-display').classList.contains('placeholder')) {
+    alert('请选择班级！');
+    return;
+  }
+  currentQueryName = name;
+  // 先切到加载页（自动带淡入淡出+顶部进度条），过渡完再启动中间大进度条
+  showView('view-loading');
+  setTimeout(function() {
+    startLoading(name);
+  }, 350);
+}
+
+var loadingTimer = null;
+function startLoading(name) {
+  var progress = 0, stepIdx = 0;
+  var fill = document.getElementById('progress-fill');
+  var num = document.getElementById('progress-num');
+  var txt = document.getElementById('loading-text');
+  var retryBtn = document.getElementById('retry-btn');
+  retryBtn.style.display = 'inline-block';
+
+  loadingTimer = setInterval(function() {
+    progress += Math.random() * 18 + 8;
+    if (progress > 100) progress = 100;
+    fill.style.width = progress + '%';
+    num.textContent = Math.floor(progress) + '%';
+    var ns = Math.min(Math.floor(progress / 18), loadingSteps.length - 1);
+    if (ns !== stepIdx) { stepIdx = ns; txt.textContent = loadingSteps[ns]; }
+    if (progress >= 100) {
+      clearInterval(loadingTimer);
+      setTimeout(function() { renderResult(name); }, 200);
+    }
+  }, 100);
+}
+
+function retryLoading() {
+  clearInterval(loadingTimer);
+  document.getElementById('retry-btn').style.display = 'none';
+  startLoading(currentQueryName);
+}
+var currentQueryName = '';
+
+function renderResult(name) {
+  var sid = document.getElementById('input-sid').value.trim() || '20230001';
+  var cls = document.getElementById('class-display-text').textContent.trim();
+
+  // 先检查是否有自定义作业列表
+  var customHw = getCustomHwList();
+  var selected;
+  if (customHw.length > 0) {
+    selected = customHw.map(function(h) {
+      var tagMap = {
+        '未提交': 'tag-red', '抄袭': 'tag-orange', '敷衍': 'tag-orange',
+        '已完成': 'tag-green', 'A+': 'tag-deep-green', 'A': 'tag-green',
+        'B': 'tag-light-green', 'C': 'tag-yellow', 'D': 'tag-orange'
+      };
+      var tag = tagMap[h.status] || 'tag-red';
+      var teacher = h.teacher || presetTeachers[Math.floor(Math.random() * presetTeachers.length)];
+      var task = h.task || presetTasks[Math.floor(Math.random() * presetTasks.length)];
+      var note = h.note || presetNotes[Math.floor(Math.random() * presetNotes.length)];
+      return { subject: h.subject, teacher: teacher, task: task, status: h.status, note: note, tag: tag };
+    });
+  } else {
+    var pool = homeworkData[currentStage];
+    var shuffled = pool.slice().sort(function() { return Math.random() - 0.5; });
+    var count = currentStage === 'primary' ? 5 : (currentStage === 'junior' ? 6 : (currentStage === 'senior' ? 7 : 6));
+    selected = shuffled.slice(0, count).map(function(h) {
+      h.teacher = presetTeachers[Math.floor(Math.random() * presetTeachers.length)];
+      return h;
+    });
+  }
+
+  var tbody = document.getElementById('r-tbody');
+  tbody.innerHTML = '';
+  selected.forEach(function(h) {
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + h.subject + '</td><td>' + (h.teacher || '') + '</td><td>' + h.task + '</td>' +
+      '<td><span class="tag ' + h.tag + '">' + h.status + '</span></td>' +
+      '<td style="color:#999;font-size:12px">' + h.note + '</td>';
+    tbody.appendChild(tr);
+  });
+
+  // 读取高级设置
+  var advRate = document.getElementById('adv-rate').value.trim();
+  var advMiss = document.getElementById('adv-miss').value.trim();
+  var advGrade = document.getElementById('adv-grade').value;
+  var advComment = document.getElementById('adv-comment').value.trim();
+  var advSubjectComment = document.getElementById('adv-subject-comment').value.trim();
+
+  var rate = advRate !== '' ? parseInt(advRate) : (Math.floor(Math.random() * 8) + 2);
+  var miss = advMiss !== '' ? parseInt(advMiss) : (Math.floor(Math.random() * 15) + 18);
+  var grade = advGrade !== '' ? advGrade : 'F';
+  var days = document.getElementById('adv-notice-days').value.trim() ? parseInt(document.getElementById('adv-notice-days').value.trim()) : (Math.floor(Math.random() * 6) + 1);
+  var at = document.getElementById('adv-notice-times').value.trim() ? parseInt(document.getElementById('adv-notice-times').value.trim()) : (Math.floor(Math.random() * 45) + 5);
+
+  document.getElementById('r-name').textContent = name;
+  document.getElementById('r-sid').textContent = sid;
+  document.getElementById('r-class').textContent = cls;
+  document.getElementById('r-time').textContent = new Date().toLocaleString('zh-CN');
+  document.getElementById('r-rate').textContent = rate + '%';
+  document.getElementById('r-miss').textContent = miss;
+  document.getElementById('r-grade').textContent = grade;
+  document.getElementById('r-days').textContent = days;
+  document.getElementById('r-at').textContent = at;
+  // 作业日期
+  var advHwDate = document.getElementById('adv-hw-date').value;
+  var hwDate;
+  if (advHwDate) {
+    hwDate = advHwDate;
+  } else {
+    var d = new Date();
+    d.setDate(d.getDate() - 1);
+    hwDate = d.getFullYear() + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + ('0' + d.getDate()).slice(-2);
+  }
+  document.getElementById('r-hw-date').textContent = '（' + hwDate + ' 作业）';
+  var advNotice = document.getElementById('adv-notice').value.trim();
+  if (advNotice) {
+    var noticeText = advNotice.replace('{days}', days).replace('{at}', at);
+    document.getElementById('r-notice').innerHTML = '<b>系统通知：</b>' + noticeText;
+  } else {
+    var notice = noticePool[Math.floor(Math.random() * noticePool.length)];
+    notice = notice.replace('{days}', days).replace('{at}', at);
+    document.getElementById('r-notice').innerHTML = '<b>系统通知：</b>' + notice;
+  }
+
+  var advSubjectComment = document.getElementById('adv-subject-comment').value.trim();
+  var advSubjectName = document.getElementById('adv-subject-name').value.trim();
+  var advSubjectTeacher = document.getElementById('adv-subject-teacher').value.trim();
+  var advHeadteacher = document.getElementById('adv-headteacher').value.trim();
+  var advSubjectWho = advSubjectName && advSubjectTeacher ? advSubjectName + ' · ' + advSubjectTeacher : (advSubjectTeacher || '');
+  var advHeadWho = advHeadteacher ? '班主任 · ' + advHeadteacher : '';
+
+  var comments = teacherComments[currentStage];
+  if (advSubjectComment) {
+    var c1 = comments.filter(function(c) { return c.who.indexOf('班主任') < 0 && c.who.indexOf('辅导员') < 0; })[0] || comments[0];
+    var who1 = advSubjectWho || c1.who;
+    document.getElementById('r-comment1').innerHTML = '<div class="who">' + who1 + '</div>' + advSubjectComment;
+  } else {
+    var c1 = comments[Math.floor(Math.random() * comments.length)];
+    var who1 = advSubjectWho || c1.who;
+    document.getElementById('r-comment1').innerHTML = '<div class="who">' + who1 + '</div>' + c1.text;
+  }
+  if (advComment) {
+    var who2 = advHeadWho || '班主任 · 王老师';
+    document.getElementById('r-comment2').innerHTML = '<div class="who">' + who2 + '</div>' + advComment;
+  } else {
+    var c2 = comments[Math.floor(Math.random() * comments.length)];
+    var who2 = advHeadWho || c2.who;
+    document.getElementById('r-comment2').innerHTML = '<div class="who">' + who2 + '</div>' + c2.text;
+  }
+
+  // 渲染惩罚清单
+  var customPunish = getCustomPunishList();
+  var punishSelected;
+  if (customPunish.length > 0) {
+    punishSelected = customPunish;
+  } else {
+    var punishShuffled = punishPool.slice().sort(function() { return Math.random() - 0.5; });
+    punishSelected = punishShuffled.slice(0, 3);
+  }
+  var punishHtml = '';
+  punishSelected.forEach(function(p) {
+    punishHtml += '<div class="punish-item"><div class="dot"></div><span>' + p.text + '</span><span class="status ' + p.cls + '">' + p.status + '</span></div>';
+  });
+  document.getElementById('r-punish-list').innerHTML = punishHtml;
+
+  showView('view-result');
+}
+
+function resetAll() {
+  document.getElementById('input-name').value = 'user';
+  document.getElementById('input-sid').value = '';
+  document.getElementById('class-display-text').textContent = '请选择年级和班级';
+  document.getElementById('class-display').classList.add('placeholder');
+  showView('view-stage');
+}
+
+refreshCaptcha();
+</script>
+
+</body>
+</html>
+<!-- （注：内容由AI生成） -->
