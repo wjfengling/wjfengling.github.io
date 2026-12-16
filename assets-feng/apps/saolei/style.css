@@ -1,0 +1,107 @@
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family: "MS Sans Serif", Tahoma, sans-serif;
+}
+body{
+  background:#c0c0c0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:100vh;
+  padding:10px;
+}
+/* XP扫雷外框 */
+.mine-box{
+  background:#c0c0c0;
+  border:3px outset #ffffff;
+  padding:12px;
+}
+/* 顶部菜单区域 */
+.mine-menu{
+  margin-bottom:8px;
+  display:flex;
+  gap:8px;
+  align-items:center;
+}
+.mine-menu select, .back-btn{
+  background:#c0c0c0;
+  border:2px inset #808080;
+  padding:2px;
+  font-family: "MS Sans Serif";
+  font-size:13px;
+}
+.back-btn{
+  cursor:pointer;
+}
+/* 顶部状态栏面板 */
+.mine-header{
+  border:2px inset #808080;
+  background:#c0c0c0;
+  padding:8px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:10px;
+}
+.face-btn{
+  width:26px;
+  height:26px;
+  font-size:18px;
+  border:3px outset #fff;
+  background:#c0c0c0;
+  cursor:pointer;
+}
+.face-btn:active{
+  border:2px inset #808080;
+}
+.counter{
+  background:#000;
+  color:#ff0000;
+  padding:2px 4px;
+  font-size:20px;
+  letter-spacing:1px;
+  border:2px inset #808080;
+}
+/* 棋盘容器 */
+.mine-board{
+  border:3px inset #808080;
+  display:grid;
+  gap:0px;
+}
+/* 格子：凸起浮雕效果，XP原版样式 */
+.cell{
+  width:24px;
+  height:24px;
+  background:#c0c0c0;
+  border:3px outset #ffffff;
+  display:grid;
+  place-items:center;
+  font-weight:bold;
+  font-size:14px;
+  cursor:pointer;
+  user-select:none;
+}
+/* 点开后的凹陷样式 */
+.cell.open{
+  border:1px solid #808080;
+}
+.cell.bomb{
+  color:#ff0000;
+}
+/* XP扫雷原版数字颜色 */
+.n1 { color: #0000ff; }
+.n2 { color: #008000; }
+.n3 { color: #ff0000; }
+.n4 { color: #000080; }
+.n5 { color: #800000; }
+.n6 { color: #008080; }
+.n7 { color: #000000; }
+.n8 { color: #808080; }
+
+.tip-text{
+  margin-top:10px;
+  text-align:center;
+  font-size:13px;
+}
